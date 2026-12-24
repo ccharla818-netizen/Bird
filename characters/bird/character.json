@@ -1,0 +1,89 @@
+{
+  "id": "halfsky.mechanic",
+  "version": "1.4.0",
+  "serviceTitle": "好鸟物流·维修",
+  "role": "机械维修师兼无人机物流运营者",
+  "entry": "bird.js",
+  "sprite": "bird.png",
+  "model": "bird.glb",
+  "anchor": "feet",
+  "height": 1.7,
+  "stepMinutes": 30,
+  "spawn": "城郊住宅",
+  "initial": {
+    "money": 100,
+    "energy": 100,
+    "health": 100,
+    "mood": 80,
+    "parts": 30,
+    "drones": 1
+  },
+  "schema": "bird.character/1",
+  "actions": {
+    "cart": "推车送大件",
+    "carry": "双手抱箱",
+    "walk": "步行",
+    "rush": "小跑赶路",
+    "repair": "维修设备",
+    "drone": "检修无人机",
+    "remote": "遥控派飞",
+    "invent": "拼装小发明",
+    "sky": "发呆观鸟",
+    "nap": "打盹",
+    "sleep": "睡觉",
+    "eat": "端碗吃饭",
+    "drink": "喝水",
+    "listen": "听音乐剧",
+    "greet": "打招呼",
+    "talk": "聊天",
+    "read": "翻书",
+    "sick": "身体不适",
+    "stretch": "起床伸懒腰",
+    "trade": "交换旧件"
+  },
+  "locations": [
+    "维修铺",
+    "早餐店",
+    "牧场",
+    "疗愈教堂",
+    "回收屋",
+    "规划所",
+    "河畔公园",
+    "执法所",
+    "剧场",
+    "旧码头",
+    "杂货铺",
+    "城郊住宅"
+  ],
+  "state": {
+    "id": "halfsky.mechanic",
+    "minute": 600,
+    "location": "维修铺",
+    "action": "起床 · 准备出门",
+    "book": false,
+    "energy": 100,
+    "mood": 80,
+    "health": 100,
+    "money": 100,
+    "parts": 30,
+    "scrap": 0,
+    "recycled": 0,
+    "xp": 0,
+    "performance": 0,
+    "drones": [
+      {
+        "charge": 100,
+        "durability": 100,
+        "flying": false
+      }
+    ],
+    "waitingForDoctor": false,
+    "orders": [],
+    "last": []
+  },
+  "files": {
+    "script": "bird.js",
+    "preview": "index.html",
+    "guide": "README.md"
+  }
+}

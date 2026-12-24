@@ -1,0 +1,21 @@
+{
+  "id": "halfsky.mechanic",
+  "version": "1.4.0",
+  "serviceTitle": "好鸟物流·维修",
+  "role": "机械维修师兼无人机物流运营者",
+  "entry": "bird.js",
+  "sprite": "bird.png",
+  "model": "bird.glb",
+  "anchor": "feet",
+  "height": 1.7,
+  "stepMinutes": 30,
+  "spawn": "城郊住宅",
+  "initial": {
+    "money": 100,
+    "energy": 100,
+    "health": 100,
+    "mood": 80,
+    "parts": 30,
+    "drones": 1
+  }
+}

@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>好鸟物流·维修 | 社区接入示例</title>
+<style>body{margin:0;background:#eef5f1;color:#173c50;font:16px/1.6 system-ui}main{max-width:1060px;margin:7vh auto;padding:20px;display:grid;grid-template-columns:1fr 320px;gap:25px}section,aside{background:white;border:1px solid #cddfdc;border-radius:20px;padding:20px}h1{margin:0}small{color:#487266}canvas{width:100%;display:block;background:#cbeced;border-radius:14px;margin:12px 0}button{border:0;border-radius:9px;padding:10px;background:#156487;color:white;cursor:pointer;font-size:15px}@media(max-width:740px){main{display:block;margin:auto}aside{margin-top:12px}}</style>
+<main><section><small>过日子　/　社区联调</small><h1>好鸟物流·维修</h1><canvas width="680" height="355"></canvas><p id="status"></p><button id="pause">暂停</button> <button id="step">推进 30 分钟</button><p>试试从右侧下单，选「维修」再选「电子秤」。也可以输入「书籍」和数量，查看估重与运费。</p><small>本地测试钱包，刷新重置。没有模拟订单。</small></section><aside><b>社区服务</b></aside></main>
+<script>
+const ctx=document.querySelector('canvas').getContext('2d'),timer=document.querySelector('#status')
+let next,actor,paused=false
+window.HalfSkyHost={
+ characters:[{id:'tester',name:'试用居民',equipment:[{id:'scale',name:'电子秤',durability:65,weightKg:.5}]}],
+ options:{minute:600},onStep(fn){next=fn},spawn(){},update(s){actor=s;timer.textContent='第 '+(1+Math.floor(s.minute/1440))+' 天　'+String(Math.floor(s.minute/60)%24).padStart(2,'0')+':'+String(s.minute%60).padStart(2,'0')+'　'+s.action+'　·　'+s.money+' 币'}
+}
+</script><script src="./bird.js"></script><script>
+const instance=BirdMechanic.mount(HalfSkyHost)
+document.querySelector('#step').onclick=()=>next()
+document.querySelector('#pause').onclick=function(){paused=!paused;this.textContent=paused?'继续':'暂停'}
+setInterval(()=>{if(!paused)next()},6000)
+function frame(t){
+ ctx.clearRect(0,0,680,355);ctx.fillStyle='#99cda1';ctx.fillRect(0,222,680,133);ctx.fillStyle='#ffe1ac';ctx.fillRect(0,267,680,60)
+ const s=actor.action,k=/检修|维修|巡检/.test(s)?'repair':/推车/.test(s)?'cart':/亲送/.test(s)?'carry':/派飞|无人机/.test(s)?'remote':/小发明/.test(s)?'invent':/睡眠/.test(s)?'sleep':/喝/.test(s)?'drink':'sky'
+ BirdMechanic.renderActor(ctx,k==='cart'?230:340,296,235,k,t/1000);requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script></html>
