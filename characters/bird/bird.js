@@ -1,7 +1,7 @@
 (function(root){
 'use strict'
 if(root.BirdMechanic)return
-const ID='halfsky.mechanic',cfg={id:ID,version:'1.5.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1}}
+const ID='halfsky.mechanic',cfg={id:ID,version:'1.6.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1}}
 const priv={};
 (function(root){
   const presets={烤箱:[2,'次'],灶具:[1,'次'],农业机械:[4,'次'],医疗设备:[2,'次'],对讲机:[3,'天'],音响:[5,'场'],冰柜:[4,'天'],家电:[1,'天'],规划设备:[2,'天']}
@@ -253,7 +253,42 @@ function flightAt(f){
 }
 function xp(n){if(S.perf<100){bucket().xp+=n;S.x+=n;assemble()}}
 function spendEnergy(v){S.e=cap(Math.round((S.e-v*(S.h>=30&&S.h<=60?1.1:1))*10)/10)}
+// 成品独立计数，经验倍率和技术上限均不改变产量。
+function inventions(){
+ return S.inventions??={made:0,stock:0,sold:0,income:0,batches:[]}
+}
+function salesView(){
+ const v=inventions(),quantity=Math.floor(v.made*2/3)
+ const reserved=v.batches.reduce((n,b)=>n+(b.paid?0:b.quantity),0)
+ return {week:week()+1,made:v.made,quantity,expected:quantity*15,unitPrice:15,
+ stock:v.stock,reserved,available:v.stock-reserved,sold:v.sold,income:v.income,
+ last:v.batches.length?{...v.batches[v.batches.length-1]}:null}
+}
+function settleExports(minute){
+ const v=inventions()
+ for(const b of v.batches){
+  if(b.paid)continue
+  try{
+   pay([['大城市',ID,b.amount]],'小发明外销 · 第 '+b.week+' 周 · '+b.quantity+' 件 × 15 币',session+'-exports-'+b.week,minute)
+  }catch(e){
+   if(!b.alert){b.alert=true;log('第 '+b.week+' 周外销待收款 · '+e.message)}
+   continue
+  }
+  b.paid=true;b.minute=minute
+  v.stock-=b.quantity;v.sold+=b.quantity;v.income+=b.amount;S.earn=cash(S.earn+b.amount)
+  log('第 '+b.week+' 周外销 '+b.quantity+' 件小发明，到账 '+b.amount+' 币')
+ }
+}
+function closeSalesWeek(){
+ const v=inventions(),quantity=Math.floor(v.made*2/3)
+ v.batches.push({week:S.n/336,made:v.made,quantity,amount:15*quantity,paid:quantity===0})
+ v.made=0
+ settleExports(S.n*30-1)
+}
+
+
 function develop(){
+const vStock=inventions();vStock.made++;vStock.stock++;bucket().produced=(bucket().produced||0)+1
 let v=(S.book&&S.dinner>=4?10:5)+(S.inspired?2:0);S.inspired=false
 if(S.perf<100){xp(v);if(S.x>=100)log('研发已满 · 等待补充零件')}
 else v=0
@@ -380,6 +415,7 @@ if(S.indoor&&S.indoor%12===0)S.m-=5
 for(let k of ['h','m','b','w','e'])S[k]=cap(S[k])
 if(!halted)assemble();if(!halted&&S.p<=10&&!S.supply&&S.money>=5)add('补货')
 bucket().parts+=Math.max(0,partStart-S.p);if(S.work||S.dispatched)bucket().work+=.5;if(S.a==='睡眠')bucket().sleep+=.5;if(S.dispatched&&/发呆|巡检/.test(S.a))S.a='遥控派飞';if(S.a!==S.lastAction){log(S.a);S.lastAction=S.a}S.n++;flown=0;if(!opts.live)fleet()
+if(S.n%336===0)closeSalesWeek()
 if(tick()===18){endDay()
 S.lastSleep=S.sleep;S.a=S.h<30?healthState():'起床 · 新的一天';log('09:00 起床 · 实睡 '+S.sleep/2+' 小时，恢复额度 '+Math.round(S.sleep*25/3))
 S.sleep=S.lunch=S.dinner=0;S.drink=false;S.book=false;S.k=Infinity;S.meals=0
@@ -390,7 +426,7 @@ function wearItem(it,unit,n){
  if(S.q.some(j=>j.device===it.id))return
  Object.assign(it,TownWear.wear(it,unit,n))
 }
- const closed=[],journal=[],accounts=new Map([['托管',0],['系统',1000000]]),requests=new Map()
+ const closed=[],journal=[],accounts=new Map([['托管',0],['系统',1000000],['大城市',1000000]]),requests=new Map()
 for(const [name,balance] of Object.entries(opts.initialBalances||{}))accounts.set(name,balance);const balances=opts.wallet
 const amount=id=>balances?balances.balance(id):id===ID?S.money:accounts.get(id)??100
 const receipts=new Map()
@@ -526,14 +562,14 @@ function monitor(){
 }
 function report(range='day'){
  const first=range==='all'?1:range==='week'?week()*7+1:day()
- let r={delivery:0,repair:0,other:0,compensation:cash([...dues.values()].reduce((n,v)=>n+(v.j.loss?v.j.value:0),0)),cost:0,life:0,partsCost:0,pending:cash([...dues.values()].reduce((n,v)=>n+v.j.price,0)),escrow:cash(S.q.reduce((n,j)=>n+(j.paid||0),0))}
+ let r={exports:0,exportDue:salesView().reserved*15,delivery:0,repair:0,other:0,compensation:cash([...dues.values()].reduce((n,v)=>n+(v.j.loss?v.j.value:0),0)),cost:0,life:0,partsCost:0,pending:cash([...dues.values()].reduce((n,v)=>n+v.j.price,0)),escrow:cash(S.q.reduce((n,j)=>n+(j.paid||0),0))}
  for(const [d,b] of Object.entries(records))if(+d>=first)for(let k in b)r[k]=(r[k]||0)+b[k]
  for(const e of journal)if(e.id===ID&&e.minute>=(first-1)*1440){
- if(e.delta>0){let id=Number(e.note.match(/^#(\d+)/)?.[1]);r[!id?'other':closed.find(j=>j.id===id)?.type==='维修'?'repair':'delivery']+=e.delta}
+ if(e.delta>0){let id=Number(e.note.match(/^#(\d+)/)?.[1]);r[e.note.startsWith('小发明外销 · ')?'exports':!id?'other':closed.find(j=>j.id===id)?.type==='维修'?'repair':'delivery']+=e.delta}
  else if(/餐|书籍|饮料|节目|治疗/.test(e.note))r.life-=e.delta
  else{r.cost-=e.delta;if(/采购/.test(e.note))r.partsCost-=e.delta}
  }
- r.net=cash(r.delivery+r.repair+r.other-r.cost-r.life);r.util=Math.round(100*(r.busy||0)/(r.available||1))
+ r.net=cash(r.exports+r.delivery+r.repair+r.other-r.cost-r.life);r.util=Math.round(100*(r.busy||0)/(r.available||1))
  return r
 }
 function save(){
@@ -543,7 +579,7 @@ function load(raw){
  const a=JSON.parse(raw);if(a.version!==15||!a.S?.bots?.length||!Array.isArray(a.S.q)||!a.journal)throw Error('存档版本不符')
  if(opts.wallet&&!opts.validateSnapshot?.(a.session,a.serial))throw Error('请先同步社区钱包和库存快照')
  for(const e of gear.all.values())if(S.q.some(j=>j.device===e.id))e.locked=false
- S=a.S;S.k=Infinity;session=a.session;serial=a.serial;flown=a.flown;trip=a.trip
+ if(!a.S.inventions&&!opts.wallet&&!Object.hasOwn(opts.initialBalances||{},'大城市'))a.accounts.push(['大城市',1000000]);S=a.S;S.k=Infinity;session=a.session;serial=a.serial;flown=a.flown;trip=a.trip
  for(let [arr,data] of [[closed,a.closed],[journal,a.journal],[warehouse,a.warehouse]]){arr.length=0;for(let v of data)arr.push(v)}
  for(let [m,data] of [[accounts,a.accounts],[requests,a.requests],[receipts,a.receipts],[dues,a.dues]]){m.clear();for(let [k,v] of data)m.set(k,v)}
  weeks.clear();a.weeks.forEach(w=>weeks.add(w));seenTools.clear();a.seen.forEach(v=>seenTools.add(v))
@@ -556,7 +592,7 @@ function load(raw){
 }
 
 
-const shopApi={save,load,report,stopOrder,inventory:()=>warehouse.map(i=>({...i})),days:()=>JSON.parse(JSON.stringify(records)),amount,transfer,submit,inspect,quote,ID,buy,retry(){for(let {j,end} of [...dues.values()])release(j,end)}}
+const shopApi={sales:salesView,save,load,report,stopOrder,inventory:()=>warehouse.map(i=>({...i})),days:()=>JSON.parse(JSON.stringify(records)),amount,transfer,submit,inspect,quote,ID,buy,retry(){settleExports(S.n*30);for(let {j,end} of [...dues.values()])release(j,end)}}
 
 
 
@@ -1010,7 +1046,7 @@ function navigation(host,api){
  btn(extra,'去送修',()=>{show('new');const select=q('kind');if(select){select.value='维修';select.onchange()}})
  }else if(k==='manage'){
  extra.innerHTML='<p id=stock></p><div class=gridMenu id=manage></div><p id=reply></p>'
- function info(){let s=actor.state();q('stock').textContent='余额 '+s.money+' 币 · 零件 '+s.parts+' · 旧件 '+s.scrap+' · 研发 '+s.xp+' / 100 · 机队 '+s.drones.length+' / 5'}
+ function info(){let s=actor.state();q('stock').textContent='本周小发明 '+actor.service.sales().made+' 件 · 预计外销 '+actor.service.sales().expected+' 币 · 余额 '+s.money+' 币 · 零件 '+s.parts+' · 旧件 '+s.scrap+' · 研发 '+s.xp+' / 100 · 机队 '+s.drones.length+' / 5'}
  info()
  for(let [name,fn] of [['进货 20 件 · 5 币',()=>actor.restock()],['交换旧件',()=>{actor.event('交换旧件');return '已安排前往回收屋'}],['研发小发明',()=>{actor.event('小发明');return '已列入日程'}],['查看机队',()=>show('status')]]){
  btn(q('manage'),name,()=>{let v=fn();if(q('reply')){q('reply').textContent=v;info()}})}
@@ -1141,13 +1177,14 @@ $('feed').onclick=e=>{
  try{api.stopOrder(+b.dataset.order,b.textContent);refresh()}catch(err){alert(err.message)}
 }
 function analysis(){
- let out='<div class=grid>'
+ const a=api.sales(),b=a.last
+ let out='<section><b>小发明 · 城市外销</b><br>第 '+a.week+' 周已制成 '+a.made+' 件，预计售出 '+a.quantity+' 件、收入 '+a.expected+' 币<br>每周日结束时按当周产量的 2/3 向下取整，每件 15 币。<br>库存 '+a.stock+' 件（待收款 '+a.reserved+' 件） · 累计售出 '+a.sold+' 件，到账 '+a.income+' 币'+(b?'<br>上周完工 '+b.made+' 件 · 外销 '+b.quantity+' 件 · '+(b.paid?'已收':'待收')+b.amount+' 币':'')+'</section><div class=grid>'
  for(let [key,title] of [['day','今天'],['week','本周'],['all','累计']]){
  const v=api.report(key),f=n=>+(n||0).toFixed(2)
- out+='<section><b>'+title+' · 净收支 '+v.net+' 币</b><br>运费 '+f(v.delivery)+'　维修 '+f(v.repair)+'　其他 '+f(v.other)+'<br>经营支出 '+f(v.cost)+'（采购 '+f(v.partsCost)+'）<br>生活支出 '+f(v.life)+'<br>完工 '+f(v.done)+' · 其中逾期 '+f(v.late)+' · 中止 '+f(v.failed)+'<br>人工 '+f(v.manual)+' 趟 · 空运 '+f(v.air)+' 趟<br>机队利用率 '+v.util+'%<progress value="'+v.util+'" max=100></progress><br>耗件 '+f(v.parts)+' · 经验 +'+f(v.xp)+'</section>'
+ out+='<section><b>'+title+' · 净收支 '+v.net+' 币</b><br>运费 '+f(v.delivery)+'　维修 '+f(v.repair)+'　其他 '+f(v.other)+'<br>小发明完工 '+f(v.produced)+' 件 · 外销收入 '+v.exports+'<br>经营支出 '+f(v.cost)+'（采购 '+f(v.partsCost)+'）<br>生活支出 '+f(v.life)+'<br>完工 '+f(v.done)+' · 其中逾期 '+f(v.late)+' · 中止 '+f(v.failed)+'<br>人工 '+f(v.manual)+' 趟 · 空运 '+f(v.air)+' 趟<br>机队利用率 '+v.util+'%<progress value="'+v.util+'" max=100></progress><br>耗件 '+f(v.parts)+' · 经验 +'+f(v.xp)+'</section>'
  }
  const r=api.report()
- out+='</div><section>在单预付 '+r.escrow+' 币 · 待收 '+r.pending+' 币 · 待赔 '+r.compensation+' 币</section><section><b>最近七天</b>'
+ out+='</div><section>在单预付 '+r.escrow+' 币 · 待收 '+(r.pending+r.exportDue)+' 币 · 待赔 '+r.compensation+' 币</section><section><b>最近七天</b>'
  for(let [d,v] of Object.entries(api.days()).slice(-7))out+='<p>第 '+d+' 天　工作 '+v.work+' h　睡眠 '+v.sleep+' h　签收 / 维修 '+v.done+' 单</p><div style="background:#eee;height:10px"><div style="background:#176c89;height:10px;float:left;width:'+v.work/24*100+'%"></div><div style="background:#82c6af;height:10px;float:left;width:'+v.sleep/24*100+'%"></div></div>'
  return out+'</section><section><b>可用库存</b><br>'+(api.inventory().map(v=>safe(who(v.owner)+' · '+points[v.place]+' · '+v.name+' × '+v.qty)).join('<br>')||'未接入库存，按委托人自备货物登记')+'</section>'
 }

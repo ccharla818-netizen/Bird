@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict')
+require('./bird.js')
+const make=opts=>BirdMechanic.create({minute:600,...opts})
+const run=(a,n)=>{while(n-->0)a.step()}
+const a=make(),s=a.service
+a.event('小发明');run(a,2)
+assert.equal(s.sales().made,1)
+run(a,313)
+let saved=s.save()
+s.load(saved)
+const v=s.sales(),money=a.state().money
+assert.ok(v.made>1)
+a.step()
+let q=Math.floor(2*v.made/3)
+assert.equal(s.sales().last.quantity,q)
+assert.equal(s.sales().stock,v.made-q)
+assert.equal(s.sales().made,0)
+assert.equal(s.report('all').exports,q*15)
+assert.equal(a.state().money,money+q*15)
+assert.equal(s.report('week').exports,0)
+s.load(s.save());s.retry();s.retry()
+assert.equal(s.inspect().ledger.filter(e=>e.id===s.ID&&e.note.startsWith('小发明外销')).length,1)
+for(const n of [0,1,2,3,10]){
+ const b=make({minute:10050}),api=b.service,d=JSON.parse(b.service.save())
+ d.S.inventions={made:n,stock:n+4,sold:0,income:0,batches:[]}
+ api.load(JSON.stringify(d));b.step()
+ const count=Math.floor(n*2/3)
+ assert.equal(api.sales().stock,4+n-count)
+ assert.equal(api.sales().income,15*count)
+}
+const b=make({minute:10050,initialBalances:{大城市:0}}),api=b.service,d=JSON.parse(api.save())
+d.S.inventions={made:10,stock:10,sold:0,income:0,batches:[]}
+api.load(JSON.stringify(d));b.step()
+assert.equal(api.sales().reserved,6)
+assert.equal(api.sales().stock,10)
+assert.equal(api.sales().income,0)
+api.transfer('系统','大城市',90,'测试补款')
+api.load(api.save());api.retry();api.retry()
+assert.equal(api.sales().stock,4)
+assert.equal(api.sales().income,90)
+assert.equal(api.amount('大城市'),0)
+console.log('PASS 周结、取整、留存、重试与读档',s.sales())

@@ -4,10 +4,10 @@
 *{box-sizing:border-box}body{margin:0;background:#eff5f3;color:#163d4e;font:15px/1.65 system-ui}main{max-width:1180px;margin:4vh auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
 section,aside{background:white;border:1px solid #d5e3df;border-radius:20px;padding:22px}h1{font-size:28px;letter-spacing:1px;margin:4px 0 14px}small{color:#49756f}canvas{display:block;width:100%;border-radius:14px;background:#bae6eb}button{font:inherit;border:1px solid #c2d9d7;border-radius:9px;background:white;color:inherit;padding:7px 12px;cursor:pointer}button:hover,#step{background:#165c77;color:white}nav{display:flex;gap:7px;flex-wrap:wrap}#status{font-weight:bold}#route{background:#eef7f3;padding:12px;border-radius:10px;margin-bottom:14px}#stock{white-space:pre-line}hr{border:none;border-top:1px solid #dde8e4;margin:18px 0}#reset{float:right;font-size:12px} @media(max-width:800px){main{display:block;margin:auto;padding:9px}aside{margin-top:10px}section,aside{padding:13px}}
 </style>
-<main><section><button id=reset>重置试跑</button><small>潮阶港　 /　独立试跑　 1.5</small><h1>好鸟物流·维修</h1>
+<main><section><button id=reset>重置试跑</button><small>潮阶港　 /　独立试跑　 1.6</small><h1>好鸟物流·维修</h1>
 <canvas width=840 height=396></canvas><p id=status></p><div id=route></div>
-<nav><button id=pause>暂停</button><button id=step>推进 30 分钟</button><button id=day>推进一天</button><button id=rain>切换阴雨</button></nav>
-<hr><b>试一笔周一进货</b><p>在「居民下单」选择杂货铺账户和合同，输入书籍 10 本。旧码头取货，杂货铺签收，5 kg 合同运费 4 币。也可以用试用居民送修电子秤。</p>
+<nav><button id=pause>暂停</button><button id=step>推进 30 分钟</button><button id=day>推进一天</button><button id=week>推进至周结</button><button id=rain>切换阴雨</button></nav>
+<p id=exportLine></p><hr><b>试一笔周一进货</b><p>在「居民下单」选择杂货铺账户和合同，输入书籍 10 本。旧码头取货，杂货铺签收，5 kg 合同运费 4 币。也可以用试用居民送修电子秤。</p>
 <nav><button id=contract>填写周配单</button><button id=use>使用电子秤 20 次</button><button id=stats>查看经营统计</button></nav>
 </section><aside><b>社区服务</b><div id=services></div><hr><b>可用库存</b><p id=stock></p><small>库存按货主和地点区分。未发货的预留数量已扣除。测试账户各有 100 币，存档保存在本机浏览器。</small></aside></main>
 <script>
@@ -23,7 +23,7 @@ window.HalfSkyHost={sidebar:document.getElementById('services'),
 const instance=BirdMechanic.mount(HalfSkyHost),a=instance.actor,api=a.service,names=api.inspect().places,dom=document.querySelector('[data-bird-panel]').shadowRoot
 for(let row of stock)BirdMechanic.gear.add(row.name,row.weightKg,'库存')
 function redraw(){
- actor=a.state();const x=api.inspect(),j=x.orders.find(o=>!o.end)
+ const v=api.sales();$('exportLine').textContent='小发明 · 本周完成 '+v.made+' 件，预计外销 '+v.quantity+' 件 / '+v.expected+' 币。库存 '+v.stock+' 件，累计到账 '+v.income+' 币。';actor=a.state();const x=api.inspect(),j=x.orders.find(o=>!o.end)
  $('status').textContent='第 '+(1+Math.floor(actor.minute/1440))+' 天　'+String(Math.floor(actor.minute/60)%24).padStart(2,'0')+':'+String(actor.minute%60).padStart(2,'0')+'　'+actor.action+'　·　'+actor.money+' 币'
  $('route').textContent=j?'#'+j.id+'　'+j.name+'　'+(j.path?.map(i=>names[i]).join(' → ')||'到店维修')+'　'+j.status+'　'+j.progress+'%':'暂无进行中的订单　 ·　体力 '+actor.energy+'　零件 '+actor.parts+'　研发 '+actor.xp
  $('stock').textContent=stock.map(v=>(v.owner==='tester'?'居民':'杂货铺')+' / '+names[v.place]+'　'+v.name+' × '+v.qty).join('\n')
@@ -35,6 +35,7 @@ $('stats').onclick=()=>instance.panel.show('analysis')
 $('reset').onclick=()=>{if(confirm('清空本机试跑记录？')){localStorage.removeItem(key);location.reload()}}
 $('rain').onclick=function(){rain=!rain;a.event(rain?'雨天':'晴天');this.textContent=rain?'切换晴天':'切换阴雨'}
 $('step').onclick=()=>{next();redraw()}
+$('week').onclick=()=>{const n=336-(a.state().minute/30)%336;for(let i=0;i<n;i++)next();redraw();instance.panel.show('analysis')}
 $('day').onclick=()=>{for(let i=0;i<48;i++)next();redraw()}
 $('pause').onclick=function(){paused=!paused;this.textContent=paused?'继续':'暂停'}
 setInterval(()=>{if(!paused)next()},6000);redraw();setInterval(redraw,500)

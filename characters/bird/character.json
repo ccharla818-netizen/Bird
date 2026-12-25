@@ -1,6 +1,6 @@
 {
   "id": "halfsky.mechanic",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "serviceTitle": "好鸟物流·维修",
   "role": "机械维修师兼无人机物流运营者",
   "entry": "bird.js",

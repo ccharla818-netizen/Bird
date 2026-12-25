@@ -1,4 +1,4 @@
-# 好鸟物流·维修 · 1.5
+# 好鸟物流·维修 · 1.6
 
 [index.html](index.html) 是最小可运行示例。请下载完整目录后打开。单文件脚本 bird.js 包含运行规则、订单、设备插件、侧栏和 Canvas 动画。bird.glb 和 bird.png 是早期基础模型和静态占位，当前二维角色使用 renderActor。
 
@@ -79,3 +79,9 @@ const order = service.submit({
 - host.onClock(callback) 推送从第一天零点开始的累计分钟，按 30 分钟推进。与 onStep 二选一。options.nearby() 返回附近居民的好感序号。options.requestDoctor 接收求医通知。未对接的服务不会自动创建其他角色。
 - service.save() 输出 JSON 字符串，service.load(raw) 恢复本角色。外部钱包须由宿主同步存储并通过 options.validateSnapshot(session,serial) 确认，独立示例用本机 localStorage。请由社区统一保存其他角色、路网位置和经济数据，避免单独回滚交易。
 - service.report('day' | 'week' | 'all') 汇总实收、支出、在单金额与作息。工作和睡眠按半小时统计，机队按飞行分钟统计。剩余趟数按每趟 10 电和普通模式估算。用 node 业务测试.cjs 验证周配、库存、存档、赔付和维修锁。
+
+## 1.6 城市外销
+
+每周日结束时，维修师向社区外的大城市出售当周完成的小发明。每件 15 币，售出件数为当周完工数乘以 2/3 后向下取整。未售出的成品留在库存，不并入下周的计算基数。购书、灵感和研发等级只影响经验。例：本周完成 10 件，售出 6 件，收入 90 币，留下 4 件。
+
+service.sales() 返回当周产量、预计销量与收入、库存及上周结算。report().exports 只统计已收款项。社区钱包需为「大城市」提供采购余额，拒付时锁定对应成品，后续沿用原周次交易编号重试。旧存档自更新后开始统计，不根据研发经验补算。
