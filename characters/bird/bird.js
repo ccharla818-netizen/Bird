@@ -54,7 +54,7 @@ function create(opts={}){if(opts.wallet)opts={...opts,samples:false,weekly:false
 const cap=x=>Math.min(100,Math.max(0,x)),rnd=n=>Math.abs(Math.sin(n*1267.1)*8173)%1
 // 地点、居民、角色交集
 const places=['维修铺','早餐店','牧场','疗愈教堂','回收屋','规划所','河畔公园','执法所','剧场','旧码头','杂货铺','城郊住宅']
-const people=['机械维修师','早餐店老板','牧师','疗愈师','发明家奶奶','规划师','捣蛋鬼','执法者','音乐剧演员','小偷','杂货铺老板']
+const people=['机械维修师','早餐店老板','牧师','疗愈师','发明家奶奶','规划师','特殊访客','执法者','音乐剧演员','小偷','杂货铺老板']
 const jobs=['小发明','检修烤箱','修灌溉泵','配送急药','交换旧件','配送图纸','干扰面板','找回零件','听音乐','偷走零件','寄送杂货']
 const desc=['鸟类拟人 · 兼营无人机物流','为她备餐，请她修烤箱、送早点。','兼营农田，托她检修灌溉泵。','在教堂提供治疗，托她为居民急送药品。','交流机械改造，每天首次交流增加 2 经验。','委托她把图纸送往执法所。','弄乱调度面板，暂停两个营业步。','协助追回失窃的零件，也会送修对讲机。','午休为她演奏，委托她调整音箱。','趁人不注意拿走两件库存，可找执法者。','每周签约补货，按正常运费七五折取整。晚上出售研发书籍，也会送修冰柜。']
 const colors=['#b26ac7','#ed784d','#70934d','#6884cd','#a87958','#367c86','#d84446','#385981','#d35787','#50475e','#eb9d36','#b86b49']
@@ -896,7 +896,7 @@ function navigation(host,api){
  const unique=new Map()
  for(const r of src instanceof Map?src.values():Object.values(src)){
  const id=r.walletId||r.id||r.manifest?.id||r.name
- if(!id||id===ID||id==='TM-001'||r.trades===false)continue
+ if(!id||id===ID||r.manifest?.cost?.money===0&&r.manifest?.cost?.sell_price===0||r.trades===false)continue
  unique.set(String(id),{id:String(id),name:r.name||r.manifest?.name||String(id),owner:r.friendIndex})}
  if(!unique.size&&!host.options?.wallet)unique.set('visitor',{id:'visitor',name:'试用居民'})
  return [...unique.values()]
