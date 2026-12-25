@@ -1,21 +1,61 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>好鸟物流·维修 | 社区接入示例</title>
-<style>body{margin:0;background:#eef5f1;color:#173c50;font:16px/1.6 system-ui}main{max-width:1060px;margin:7vh auto;padding:20px;display:grid;grid-template-columns:1fr 320px;gap:25px}section,aside{background:white;border:1px solid #cddfdc;border-radius:20px;padding:20px}h1{margin:0}small{color:#487266}canvas{width:100%;display:block;background:#cbeced;border-radius:14px;margin:12px 0}button{border:0;border-radius:9px;padding:10px;background:#156487;color:white;cursor:pointer;font-size:15px}@media(max-width:740px){main{display:block;margin:auto}aside{margin-top:12px}}</style>
-<main><section><small>过日子　/　社区联调</small><h1>好鸟物流·维修</h1><canvas width="680" height="355"></canvas><p id="status"></p><button id="pause">暂停</button> <button id="step">推进 30 分钟</button><p>试试从右侧下单，选「维修」再选「电子秤」。也可以输入「书籍」和数量，查看估重与运费。</p><small>本地测试钱包，刷新重置。没有模拟订单。</small></section><aside><b>社区服务</b></aside></main>
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>好鸟物流·维修 | 港口试营业</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff5f3;color:#163d4e;font:15px/1.65 system-ui}main{max-width:1180px;margin:4vh auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
+section,aside{background:white;border:1px solid #d5e3df;border-radius:20px;padding:22px}h1{font-size:28px;letter-spacing:1px;margin:4px 0 14px}small{color:#49756f}canvas{display:block;width:100%;border-radius:14px;background:#bae6eb}button{font:inherit;border:1px solid #c2d9d7;border-radius:9px;background:white;color:inherit;padding:7px 12px;cursor:pointer}button:hover,#step{background:#165c77;color:white}nav{display:flex;gap:7px;flex-wrap:wrap}#status{font-weight:bold}#route{background:#eef7f3;padding:12px;border-radius:10px;margin-bottom:14px}#stock{white-space:pre-line}hr{border:none;border-top:1px solid #dde8e4;margin:18px 0}#reset{float:right;font-size:12px} @media(max-width:800px){main{display:block;margin:auto;padding:9px}aside{margin-top:10px}section,aside{padding:13px}}
+</style>
+<main><section><button id=reset>重置试跑</button><small>潮阶港　 /　独立试跑　 1.5</small><h1>好鸟物流·维修</h1>
+<canvas width=840 height=396></canvas><p id=status></p><div id=route></div>
+<nav><button id=pause>暂停</button><button id=step>推进 30 分钟</button><button id=day>推进一天</button><button id=rain>切换阴雨</button></nav>
+<hr><b>试一笔周一进货</b><p>在「居民下单」选择杂货铺账户和合同，输入书籍 10 本。旧码头取货，杂货铺签收，5 kg 合同运费 4 币。也可以用试用居民送修电子秤。</p>
+<nav><button id=contract>填写周配单</button><button id=use>使用电子秤 20 次</button><button id=stats>查看经营统计</button></nav>
+</section><aside><b>社区服务</b><div id=services></div><hr><b>可用库存</b><p id=stock></p><small>库存按货主和地点区分。未发货的预留数量已扣除。测试账户各有 100 币，存档保存在本机浏览器。</small></aside></main>
 <script>
-const ctx=document.querySelector('canvas').getContext('2d'),timer=document.querySelector('#status')
-let next,actor,paused=false
-window.HalfSkyHost={
- characters:[{id:'tester',name:'试用居民',equipment:[{id:'scale',name:'电子秤',durability:65,weightKg:.5}]}],
- options:{minute:600},onStep(fn){next=fn},spawn(){},update(s){actor=s;timer.textContent='第 '+(1+Math.floor(s.minute/1440))+' 天　'+String(Math.floor(s.minute/60)%24).padStart(2,'0')+':'+String(s.minute%60).padStart(2,'0')+'　'+s.action+'　·　'+s.money+' 币'}
+const ctx=document.querySelector('canvas').getContext('2d'),$=id=>document.getElementById(id)
+let next,actor,paused=false,rain=false
+const key='bird-1.5-solo',stock=[['tester','书籍',12,.5],['tester','椅子',4,5],['tester','电子秤',2,.5],['grocer','书籍',60,.5],['grocer','货架',3,12],['tester','外卖',6,1]].map(([owner,name,qty,weightKg])=>({owner,name,qty,weightKg,place:name==='外卖'?1:9}))
+window.HalfSkyHost={sidebar:document.getElementById('services'),
+ characters:[{id:'tester',name:'试用居民',equipment:[{id:'scale',name:'电子秤',durability:65,weightKg:.5}]},{id:'grocer',name:'杂货铺账户',friendIndex:10}],
+ stock,options:{minute:600,storageKey:key,autoRepair:['tester'],grocer:'grocer',nearby:()=>10,offer(item){const price={普通餐:6,高级餐:20,书籍:4,音乐节目:2,饮料:2,治疗:4}[item];return price&&{seller:'测试商户',price}}},
+ onStep(fn){next=fn},update(s){actor=s}
 }
 </script><script src="./bird.js"></script><script>
-const instance=BirdMechanic.mount(HalfSkyHost)
-document.querySelector('#step').onclick=()=>next()
-document.querySelector('#pause').onclick=function(){paused=!paused;this.textContent=paused?'继续':'暂停'}
-setInterval(()=>{if(!paused)next()},6000)
+const instance=BirdMechanic.mount(HalfSkyHost),a=instance.actor,api=a.service,names=api.inspect().places,dom=document.querySelector('[data-bird-panel]').shadowRoot
+for(let row of stock)BirdMechanic.gear.add(row.name,row.weightKg,'库存')
+function redraw(){
+ actor=a.state();const x=api.inspect(),j=x.orders.find(o=>!o.end)
+ $('status').textContent='第 '+(1+Math.floor(actor.minute/1440))+' 天　'+String(Math.floor(actor.minute/60)%24).padStart(2,'0')+':'+String(actor.minute%60).padStart(2,'0')+'　'+actor.action+'　·　'+actor.money+' 币'
+ $('route').textContent=j?'#'+j.id+'　'+j.name+'　'+(j.path?.map(i=>names[i]).join(' → ')||'到店维修')+'　'+j.status+'　'+j.progress+'%':'暂无进行中的订单　 ·　体力 '+actor.energy+'　零件 '+actor.parts+'　研发 '+actor.xp
+ $('stock').textContent=stock.map(v=>(v.owner==='tester'?'居民':'杂货铺')+' / '+names[v.place]+'　'+v.name+' × '+v.qty).join('\n')
+ try{localStorage.setItem(key,api.save())}catch{}
+}
+$('contract').onclick=()=>{instance.panel.show('new');let q=id=>dom.getElementById(id);q('buyer').selectedIndex=1;q('kind').value='合同';q('kind').onchange();q('item').value='书籍';q('qty').value=10;q('item').dispatchEvent(new Event('input',{bubbles:true}))}
+$('use').onclick=()=>{const e=BirdMechanic.gear.all.get('tester:scale');$('route').textContent=e.use(20)?'电子秤耐久 '+e.d+'，下一轮检查自动送修': '设备送修中或剩余耐久不足'}
+$('stats').onclick=()=>instance.panel.show('analysis')
+$('reset').onclick=()=>{if(confirm('清空本机试跑记录？')){localStorage.removeItem(key);location.reload()}}
+$('rain').onclick=function(){rain=!rain;a.event(rain?'雨天':'晴天');this.textContent=rain?'切换晴天':'切换阴雨'}
+$('step').onclick=()=>{next();redraw()}
+$('day').onclick=()=>{for(let i=0;i<48;i++)next();redraw()}
+$('pause').onclick=function(){paused=!paused;this.textContent=paused?'继续':'暂停'}
+setInterval(()=>{if(!paused)next()},6000);redraw();setInterval(redraw,500)
 function frame(t){
- ctx.clearRect(0,0,680,355);ctx.fillStyle='#99cda1';ctx.fillRect(0,222,680,133);ctx.fillStyle='#ffe1ac';ctx.fillRect(0,267,680,60)
- const s=actor.action,k=/检修|维修|巡检/.test(s)?'repair':/推车/.test(s)?'cart':/亲送/.test(s)?'carry':/派飞|无人机/.test(s)?'remote':/小发明/.test(s)?'invent':/睡眠/.test(s)?'sleep':/喝/.test(s)?'drink':'sky'
- BirdMechanic.renderActor(ctx,k==='cart'?230:340,296,235,k,t/1000);requestAnimationFrame(frame)}
+ let c=ctx;c.fillStyle=rain?'#b6cbd4':'#b9e7ed';c.fillRect(0,0,840,396)
+ c.fillStyle='#fff8db';c.beginPath();c.arc(92,75,34,0,7);c.fill()
+ for(let i=0;i<5;i++){c.fillStyle=i%2?'#8fc6a5':'#acd496';c.beginPath();c.arc(i*90,282,107,0,7);c.fill()}
+ c.fillStyle='#a6d398';c.fillRect(0,278,840,120);c.fillStyle='#ffe0ae';c.fillRect(0,312,840,53)
+ if(rain){c.strokeStyle='#eefaff';for(let i=0;i<70;i++){let x=i*113%840,y=(i*69+t*.22)%400;c.beginPath();c.moveTo(x,y);c.lineTo(x-4,y+12);c.stroke()}}
+ const k=BirdMechanic.caption(actor);BirdMechanic.renderActor(c,174,337,192,k,t/1000,'right',a.trip()?.stage!==0&&!/空车/.test(actor.action))
+ c.fillStyle='#fffdf4';c.beginPath();c.roundRect(378,22,440,352,20);c.fill()
+ const pos=i=>[451+i%3*145,88+Math.floor(i/3)*77]
+ c.lineWidth=8;c.strokeStyle='#e6debf';c.beginPath();for(let i=0;i<12;i++){if(i%3){c.moveTo(...pos(i-1));c.lineTo(...pos(i))}if(i>=3){c.moveTo(...pos(i-3));c.lineTo(...pos(i))}}c.stroke()
+ const j=actor.orders.find(o=>o.path)
+ if(j){c.strokeStyle='#db8538';c.beginPath();c.moveTo(...pos(j.path[0]));c.lineTo(...pos(j.path[1]));c.stroke()}
+ c.textAlign='center';c.font='bold 16px system-ui'
+ names.forEach((name,i)=>{let [x,y]=pos(i);c.fillStyle=actor.location===name?'#136695':j?.path.includes(i)?'#b96829':'#ddede5';c.beginPath();c.roundRect(x-51,y-19,102,38,10);c.fill();c.fillStyle=actor.location===name||j?.path.includes(i)?'white':'#285451';c.fillText(name,x,y+6)})
+ for(let [i,f] of a.air().entries()){if(!f)continue
+ let leg=f.age<f.a?[0,f.from,0,f.a]:f.age<f.sign?[f.from,f.to,f.a+4,f.b]:[f.to,0,f.sign,f.r]
+ let [x,y]=pos(leg[0]),[u,v]=pos(leg[1]),q=Math.min(1,Math.max(0,(f.age-leg[2])/Math.max(1,leg[3])))
+ c.save();c.translate(x+(u-x)*q,y+(v-y)*q-28+Math.sin(t/160)*2);c.lineWidth=2;c.strokeStyle='#153851';c.fillStyle='white';c.beginPath();c.roundRect(-13,-7,26,14,6);c.fill();c.stroke();c.fillStyle='#157cbe';for(let z of [-1,1]){c.fillRect(z*5-2,-2,4,4);c.fillRect(z*15-7,-10,14,3)}c.restore()}
+ requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>

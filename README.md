@@ -6,6 +6,10 @@
 
 [下载仓库 ZIP](https://github.com/ccharla818-netizen/Bird/archive/refs/heads/main.zip) · [角色文件夹](characters/bird/) · [接入说明](characters/bird/README.md) · [角色设定](机械维修师&无人机物流运营（鸟人）完整设定.md)
 
+## 1.5.0 试跑
+
+打开 [独立示例](characters/bird/index.html) 前请先下载解压。点击「填写周配单」后核对金额，再确认预付。推进时间，观察旧码头库存、签收、退款和经营统计。点击「使用电子秤 20 次」可测试自动送修。本示例使用本机存档，提供重置按钮。
+
 ## 给合场的同学
 
 1. 下载并解压，打开 `characters/bird/index.html` 试跑。选「居民下单 → 维修 → 电子秤」，提交后可查看进度和收款。

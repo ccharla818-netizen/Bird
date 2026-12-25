@@ -1,4 +1,4 @@
-# 好鸟物流·维修 · 1.4
+# 好鸟物流·维修 · 1.5
 
 [index.html](index.html) 是最小可运行示例。请下载完整目录后打开。单文件脚本 bird.js 包含运行规则、订单、设备插件、侧栏和 Canvas 动画。bird.glb 和 bird.png 是早期基础模型和静态占位，当前二维角色使用 renderActor。
 
@@ -55,3 +55,27 @@ const orderId = service.submit(job)
 角色表用 host.characters 或 residents，可为数组、Map 或对象。账户优先使用 walletId，其次 id。equipment、tools、devices 为设备；items 可标记 repairable:true。消耗品设 consumable:true。动态加入通过 onCharacterAdded(callback) 或轮询发现。自带耐久的设备由原系统磨损，其他工具通过 onItemUsed(callback) 发送 {owner,id,count:1} 扣点。设备对象须可写。没有耐久时默认 100 点。仅按名称提供的同类设备共用一条耐久。
 
 估重优先使用 weightKg、massKg、weightG 或带 weightUnit 的 weight。可以用 BirdMechanic.gear.add('石锤',2.4) 录入单位千克，用 BirdMechanic.gear.estimate('石锤',3) 查询。内置估值可手改，未知物品手填总重。
+## 1.5 合场参数
+
+独立示例仅有维修师和测试账户。第一天按周一计算，正常单首重 3.5 币，续重 0.5 币/kg。签约账户每周一从 9 号旧码头至 10 号杂货铺可提交一笔「合同」。按正常总价乘 0.75 后向下取整。临时补货按普通订单计价。
+
+```js
+const stock = [{owner:"shop",place:9,name:"书籍",qty:30,weightKg:0.5}]
+const actor = BirdMechanic.create({
+  stock, minute:600, grocer:"shop", autoRepair:["shop"]
+})
+const service = actor.service
+const order = service.submit({
+  buyer:"shop", recipient:"shop", name:"书籍", kind:"合同",
+  qty:10, kg:5, from:9, to:10, value:12, fragile:false,
+  life:0, requestId:"week1-books"
+})
+```
+
+- 使用 mount 时，复用返回对象的 actor。上例参数可放在 host.options。host.stock 也可直接传同一个可写数组。库存按货主、地点和名称区分，每种只有一行。weightKg 是单件重量，kg 是总重量。下单预留数量，签收增加收件人库存。未传 stock 时仅登记自备货物。stockOwners 可指定严格核查库存的账户名单，名单以外仍会扣减匹配到的库存。
+- life 为保鲜小时，0 不限。value 是申报总价，fragile 为易碎标记，large 为必须人工送货。service.stopOrder(id, 原因) 支持开工前取消、拒单，以及货运退回、丢失、破损、过期。退回恢复原仓，损失退运费并按申报价赔付。退回是直接登记退库，未模拟返程。余额不足时赔付挂账重试。多人环境由社区验证身份、货值和异常事件，客户端不能作为支付凭证。
+- autoRepair 只填写同意自动付费的居民账户。低于 75 提醒，低于 50 且余额足够自动提交，低于 25 在同类订单中优先。beforeItemUse(callback) 在宿主扣耐久前调用，收到 false 需阻止操作。也可直接读取 gear.all.get(id).locked 和 efficiency。请勿绕开锁直接修改设备。
+- host.buildings 支持按名称匹配地点或提供 slot 和 entrance。默认地点序号依次为维修铺、早餐店、牧场、疗愈教堂、回收屋、规划所、河畔公园、执法所、剧场、旧码头、杂货铺、城郊住宅。可提供 host.places 和 options.coords(i) 返回二维坐标。每坐标单位按 5 米估距。真实路网由社区负责，live 模式读取 actor.trip() 并在到达时调用 actor.arrive(id, place, stage, minute)，先 0 取货再 1 交货。每步调用 advanceAir(1) 至 advanceAir(30) 推进飞行。
+- host.onClock(callback) 推送从第一天零点开始的累计分钟，按 30 分钟推进。与 onStep 二选一。options.nearby() 返回附近居民的好感序号。options.requestDoctor 接收求医通知。未对接的服务不会自动创建其他角色。
+- service.save() 输出 JSON 字符串，service.load(raw) 恢复本角色。外部钱包须由宿主同步存储并通过 options.validateSnapshot(session,serial) 确认，独立示例用本机 localStorage。请由社区统一保存其他角色、路网位置和经济数据，避免单独回滚交易。
+- service.report('day' | 'week' | 'all') 汇总实收、支出、在单金额与作息。工作和睡眠按半小时统计，机队按飞行分钟统计。剩余趟数按每趟 10 电和普通模式估算。用 node 业务测试.cjs 验证周配、库存、存档、赔付和维修锁。
