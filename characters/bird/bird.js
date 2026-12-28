@@ -1,7 +1,7 @@
 (function(root){
 'use strict'
 if(root.BirdMechanic)return
-const ID='halfsky.mechanic',cfg={id:ID,version:'1.7.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1}}
+const ID='halfsky.mechanic',cfg={id:ID,version:'1.7.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1,Health:100,Energy:100,Satiety:50,Mood:80,Money:100,Affinity:30}}
 const priv={};
 (function(root){
   const presets={烤箱:[2,'次'],灶具:[1,'次'],农业机械:[4,'次'],医疗设备:[2,'次'],对讲机:[3,'天'],音响:[5,'场'],冰柜:[4,'天'],家电:[1,'天'],规划设备:[2,'天']}
@@ -49,7 +49,7 @@ for(let s of [-1,1]){
  for(let i=0;i<3;i++)box(s*(5.8+i*.9),15.1+i*1.15,-.1,2.3,1.7,2.8,i===0?gold:cream)
  box(s*2.6,20,.7,4,2.6,9,gold);box(s*2.6,20,5.4,3,1.8,.6,dark);box(s*2.95,20.3,5.77,1.15,.7,.15,silver)
 }
-function create(opts={}){if(opts.wallet)opts={...opts,samples:false,weekly:false}
+function create(opts={}){if(opts.wallet)opts={...opts,samples:false}
  const TownWear=W,render=()=>{}
 const cap=x=>Math.min(100,Math.max(0,x)),rnd=n=>Math.abs(Math.sin(n*1267.1)*8173)%1
 // 地点、居民、角色交集
@@ -93,9 +93,23 @@ function record(j,items){
  j.items=items.map(i=>({...i}));j.weight=j.mass=total(items);j.loads=plan(items);j.trips=0;j.air=0;j.ground=0
 }
 function weekly(){
- if(!S.weekly||!S.items.length||S.weekDay>day())return
- let j=order('每周进货','合同',null,S.items)
- S.weekDay=day()+7;S.weekID=j.id
+ if(!opts.grocer||(!opts.weeklyOrder&&!opts.weekly)||day()%7!==1||tick()<20||weeks.has(week())||S.autoWeek===week())return
+ const buyer=opts.grocer
+ try{
+  const input=typeof opts.weeklyOrder==='function'?opts.weeklyOrder(week()+1):opts.weeklyOrder
+  if(input===null||input===false){S.autoWeek=week();S.contractNote='本周不进货 · 不收费';return}
+  if(!input&&(opts.wallet||opts.stock))return
+  const o={...(input||{name:'每周进货',kg:total(S.items)}),buyer,recipient:buyer,owner:10,kind:'合同',from:9,to:10,requestId:'auto-contract-'+week()}
+  const id=submit(o),j=S.q.find(v=>v.id===id)
+  S.autoWeek=week()
+  if(!j)return
+  if(!input)record(j,S.items)
+  S.contractNote='合同 #'+id+' · 已托管 '+j.paid+' 币，整批签收自动结款'
+  log(S.contractNote)
+ }catch(e){
+  const note='周一进货待处理 · '+e.message
+  if(S.contractNote!==note){S.contractNote=note;log(note)}
+ }
 }
 function validWeight(el){return el.value!==''&&el.checkValidity()}
 
@@ -131,7 +145,7 @@ function recycle(){
  return count
 }
 function init(){S={scrap:0,recycled:0,birds:0,workN:0,indoor:0,thirst:0,breakUntil:0,doctor:0,owed:0,claims:0,rain:false,gear:Object.keys(TownWear.presets).map((name,i)=>TownWear.attach('demo'+i,[1,1,2,3,7,8,10,10,5][i],name)),mode:'auto',burst:0,n:opts.minute===undefined?18:Math.max(0,Math.floor(opts.minute/30)),e:100,h:100,m:80,b:50,w:50,p:30,k:Infinity,x:0,perf:0,bots:[bot()],friend:people.map(()=>30),loc:0,old:0,a:'起床 · 准备出门',q:[],todo:[],supply:0,lock:0,lost:0,log:[],fixed:0,sent:0,money:100,weekly:!!opts.weekly,weekDay:1,weekEarn:0,weekCount:0,items:opts.live?[...packed(8,false,true),...packed(12,true)]:packed(20,false,true),meals:0,costs:{meal:0,drink:0,book:0,show:0,clinic:0},earn:0,repIncome:0,partsSpent:0,spent:0,late:0,id:0,sleep:0,lastSleep:0,lunch:0,dinner:0,book:false,study:0,drink:false,history:[],auto:!!opts.samples,buy:true};dt=sel=0;daily();render()}
-function daily(){weekly();if(!S.auto)return
+function daily(){if(!S.auto)return
 let i=day()-1;order(['寄送杂货','配送图纸','配送早餐'][i%3],'正常单');order(Object.keys(repair)[i%5],'正常单');if(i%3===0)order('调试音箱','缓单')}
 function order(c,type,r,items,path){if(orders[c])path=endpoints(c,path)
 let t=tick(),urgent=c==='外卖'||type==='急单',start=urgent||open(t)?S.n:S.n-t+(t<20?20:68)
@@ -174,10 +188,10 @@ if(j.cargo)handover(j,j.loss||(j.stop?'退回':'已签收'),j.loss||places[j.pat
 if(j.stop)bucket().failed++;else{bucket().done++;if(late)bucket().late++}
 if(j.fix&&!j.stop){let key=j.deviceName||j.c;if(!seenTools.has(key)){seenTools.add(key);xp(2);log('首次拆解 '+key+' · 经验 +2')}salvage(j.fix.parts);xp(({1:1,2:2,4:3})[j.fix.parts]);if(j.device){let item=S.gear.find(x=>x.id===j.device);if(item)item.d=j.fix.after}}
 
-release(j,end);settleRecord(j,end,late);S.earn+=j.price;if(late)S.late++;if(j.type==='合同'){S.weekEarn+=j.price;S.weekCount++};if(j.fix)S.repIncome+=j.price;for(let k of ["earn","money","repIncome","weekEarn"])S[k]=cash(S[k])
+release(j,end);settleRecord(j,end,late);if(late)S.late++
 let id=j.owner??j.path?.[1]??orders[j.c]?.[1]??repair[j.c][0];if(id>0&&id<people.length)S.friend[id]=cap(S.friend[id]+aff)
 if(!j.stop){if(orders[j.c])S.sent++;else S.fixed++}
-let a='#'+j.id+' '+j.c+(j.path?' '+places[j.path[0]]+'→'+places[j.path[1]]:'')+' · '+(j.stop&&!j.loss?j.stop:j.loss?j.loss+'赔 ¥'+j.value:late?'逾期 '+(end-j.due*30)+' 分':j.defer?'延期九折':'准时')+' · 好感 '+(aff>0?'+':'')+aff+' +¥'+j.price+' · '+(j.weight?j.weight+'kg · 空运 '+j.air+' 趟 / 亲送 '+j.ground+' 趟':j.method)
+let a='#'+j.id+' '+j.c+(j.path?' '+places[j.path[0]]+'→'+places[j.path[1]]:'')+' · '+(j.stop&&!j.loss?j.stop:j.loss?j.loss+'赔 ¥'+j.value:late?'逾期 '+(end-j.due*30)+' 分':j.defer?'延期九折':'准时')+' · 好感 '+(aff>0?'+':'')+aff+(dues.has(j.id)?' 待结算 ¥':' +¥')+j.price+' · '+(j.weight?j.weight+'kg · 空运 '+j.air+' 趟 / 亲送 '+j.ground+' 趟':j.method)
 S.history.unshift(hm(end)+' '+a);S.log.unshift([1+Math.floor(end/1440),hm(end).split(" ")[1],a])}
 function delivered(j){if(j.cargo?.expires&&j.cargo.expires<=(j.at??(S.n+1)*30)){stopOrder(j.id,"过期",true);return}if(j.loads.length){delete j.at;j.state='分批待送'}else finish(j)}
 const hm=min=>stamp(Math.floor(min/30)).slice(0,-2)+String(min%60).padStart(2,'0')
@@ -242,7 +256,7 @@ let flown=0;function fleet(until=30){
  bucket().busy++;f.age++
  if(f.cityWeek){cityMinute(d,f,min);continue}
  if(!f.aborted&&!f.self&&f.age===f.a+4)handover(f.j,'运输中','无人机 '+(1+S.bots.indexOf(d)))
- if(!f.aborted&&f.age===f.sign){if(f.self){S.lunch=2;log('午饭已送到，免配送费')}else{f.j.at=min+1;delivered(f.j);bucket().air++;d.count=(d.count||0)+1;d.income=cash((d.income||0)+f.j.price)}}
+ if(!f.aborted&&f.age===f.sign){if(f.self){S.lunch=2;log('午饭已送到，免配送费')}else{f.j.at=min+1;if(!f.j.loads.length)f.j.finalDrone=S.bots.indexOf(d);delivered(f.j);bucket().air++;d.count=(d.count||0)+1}}
  if(f.age>=f.t){d.km=(d.km||0)+f.L/1000;d.f=null}
  }else if(d.d>=30&&S.service?.d!==d&&!(d.readyAt>min)){let z=Math.min(20/30,100-d.b,S.k*10);d.b=Math.min(100,d.b+z);S.k=Math.max(0,S.k-z/10)}
  }}
@@ -323,11 +337,19 @@ if(S.perf<100){xp(v);if(S.x>=100)log('研发已满 · 等待补充零件')}
 else v=0
 S.m+=5;log('小发明完成 · 经验 +'+v)}
 function rest(a){S.a=a;S.e+=4;S.m+=2;if(/看云|观鸟/.test(a)){S.loc=6;S.m+=2;if(++S.birds===2){S.inspired=true;log('观察飞鸟满 1 小时 · 下一次发明 +2 经验')}}}
+// 小鸟胃：以普通居民的一份餐为单位，商家对实际份量报价。
+const mealPortion=0.8, satietyRate=1/mealPortion
+function mealStats(){
+ return {mealPortion,satietyRate,foodToday:S.foodToday??S.meals,mealSatiety:24*satietyRate*mealPortion}
+}
 function mealTier(){return S.money>200?'餐馆 · >18 币':S.money>=80?'日常 · 5–18 币':'节省 · 两天一餐'}
 function canEat(){return S.money>=80||(S.lastMeal==null||S.n-S.lastMeal>=96)}
 function eat(){
  if(!S.takeout&&!canEat()){S.a='喝水充饥';S.w+=32;return}
- const tier=mealTier();if(!S.takeout&&!buy(S.money>200?'高级餐':'普通餐')){S.a='未购餐 · 喝水';S.w+=32;return}S.takeout=false;S.lastMeal=S.n;S.meals++;S.b+=24;S.e+=15;S.a+=' · '+tier;log('已用餐')
+ const tier=mealTier();if(!S.takeout&&!buy(S.money>200?'高级餐':'普通餐')){S.a='未购餐 · 喝水';S.w+=32;return}S.takeout=false;S.lastMeal=S.n;const before=S.b
+ S.foodToday=cash((S.foodToday??S.meals)+mealPortion)
+ S.meals++;S.b=cap(S.b+mealStats().mealSatiety);S.e+=15
+ S.a+=' · '+tier;log('小鸟胃 · 吃了 '+mealPortion+' 份，饱腹 +'+(S.b-before)+'，今日共 '+S.foodToday+' 份')
 }
 function music(){if(S.money<80||!buy('音乐节目'))return rest('安静休息');S.a='听音乐剧演员的节目';S.e+=4;S.m+=6}
 function meet(){if(S.meetDay!==dayForNight()){S.meetDay=dayForNight();xp(2);log('与发明家交流 · 经验 +2')}}
@@ -393,7 +415,7 @@ if(c==='看云'||c==='观鸟'||S.m<30)return rest('看云休息')
 if(c&&c!=='小发明'){S.a=pretty(c);log(S.a);return}
 if(c&&S.e>=50&&S.x<100&&S.p&&S.k>=1)return study()
 if(c)S.todo.unshift(c)
-if(!S.rain&&(t===35||S.m<60&&tick()%2===0))return rest('看云观鸟');return rest(t===20?'开店巡检':t===43?'清点工具、关店':'店门口发呆')}
+if(!S.rain&&(t===35||S.m<60&&tick()%2===0))return rest('看云观鸟');return rest(t===20?'开店巡检':t===43?'清点工具、关店':S.loc===0?'坐着发呆':'发呆')}
 if(S.dinner<4){
 if(S.dinner===0){S.loc=1;S.takeout=canEat()&&buy(S.money>200?'高级餐':'普通餐');S.a=S.takeout?'下班 · 早餐店打包晚餐':'下班 · 准备喝水充饥'}
 if(S.dinner===1){S.loc=10;S.a='逛杂货铺';let found=dayForNight()%2===1;S.readTonight=false;S.book=found&&S.buy&&S.money>=40&&buy('书籍');if(S.book)S.m=cap(S.m+5);if(S.book)S.a+=' · 买到书';log(found?(S.book?'买到机械书，今晚经验翻倍':'发现书籍，未购买'):'今晚没有新书')}
@@ -429,7 +451,7 @@ function endDay(){
  S.birds=0;S.woken=false
  for(let item of S.gear)wearItem(item,'天',1)
 }
-function next(){shopApi.retry();monitor();let partStart=S.p;bucket().available+=30*S.bots.length;S.money=amount(ID);S.log.length=Math.min(100,S.log.length);S.history.length=Math.min(50,S.history.length);
+function next(){shopApi.retry();weekly();monitor();let partStart=S.p;bucket().available+=30*S.bots.length;S.money=amount(ID);S.log.length=Math.min(100,S.log.length);S.history.length=Math.min(50,S.history.length);
 S.old=S.loc;S.b=cap(S.b-1);S.w=cap(S.w-2);S.dispatched=false;S.work=false;S.ind=false;let halted=emergency();S.blocked=halted||S.lock>0
 let before=S.q.filter(j=>j.state!=='在途'&&j.type==='急单'&&orders[j.c]).length
 if(!halted){if(S.q.some(j=>j.type==='急单'&&j.state!=='在途')&&S.a==='睡眠'&&night(tick()))S.m=cap(S.m-8);assign(S.n*30)
@@ -447,7 +469,7 @@ bucket().parts+=Math.max(0,partStart-S.p);if(S.work||S.dispatched)bucket().work+
 if(S.n%336===0)closeSalesWeek()
 if(tick()===18){endDay()
 S.lastSleep=S.sleep;S.a=S.h<30?healthState():'起床 · 新的一天';log('09:00 起床 · 实睡 '+S.sleep/2+' 小时，恢复额度 '+Math.round(S.sleep*25/3))
-S.sleep=S.lunch=S.dinner=0;S.drink=false;S.book=false;S.k=Infinity;S.meals=0
+S.sleep=S.lunch=S.dinner=0;S.drink=false;S.book=false;S.k=Infinity;S.meals=0;S.foodToday=0
 if(S.supply&&S.supply<=S.n){S.supply=0;S.p+=20;log('大城市发货抵达 · 零件 +20');assemble();for(let j of S.q)if(j.state==='缺件')j.state=''}
 daily()}
 if(!S.skip)render()}
@@ -456,7 +478,7 @@ function wearItem(it,unit,n){
  Object.assign(it,TownWear.wear(it,unit,n))
 }
  const closed=[],journal=[],accounts=new Map([['托管',0],['系统',1000000],['大城市',1000000]]),requests=new Map()
-for(const [name,balance] of Object.entries(opts.initialBalances||{}))accounts.set(name,balance);const balances=opts.wallet
+for(const [name,balance] of Object.entries(opts.initialBalances||{})){if(!Number.isFinite(balance)||balance<0)throw Error("账户初始资金必须为非负数");accounts.set(name,balance)}const balances=opts.wallet
 const amount=id=>balances?balances.balance(id):id===ID?S.money:accounts.get(id)??100
 const receipts=new Map()
 let serial=0
@@ -481,9 +503,10 @@ function pay(rows,note,key=session+'-'+(++serial),minute=S.n*30){
 function transfer(from,to,n,note,key){return pay([[from,to,n]],note,key)}
 function buy(item){
  try{
- const offer=opts.offer?.(item,ID)
+ const portions=['普通餐','高级餐'].includes(item)?mealPortion:1
+ const offer=opts.offer?.(item,ID,portions)
  if(offer&&['音乐节目','书籍','饮料'].includes(item)&&amount(ID)-offer.price<5)throw Error('保留 5 币采购金');if(!offer)throw Error('暂无报价')
- transfer(ID,offer.seller,offer.price,item);offer.done?.();return true
+ transfer(ID,offer.seller,offer.price,portions===1?item:item+' · '+portions+' 份');offer.done?.(portions);return true
  }catch(e){S.notice=item+' · '+e.message;log(S.notice);return false}
 }
 const dues=new Map()
@@ -495,8 +518,19 @@ function release(j,end){
  if(refund>0&&!j.refunded)rows.push(['托管',j.buyer,refund])
  if(j.loss&&j.value)rows.push([ID,j.buyer||'系统',j.value])
  try{if(rows.length)pay(rows,'#'+j.id+' '+(j.deviceName||j.c)+' 交付结算',session+'-settle-'+j.id,end);dues.delete(j.id)}
- catch(e){dues.set(j.id,{j,end});S.notice='订单 #'+j.id+' 待结算 · '+e.message;log(S.notice);return}
- if(j.stop)return;try{opts.onSettle?.({buyer:j.buyer,path:j.path,order:j.id,fee:j.price,asset:j.device,scrap:j.fix?.parts||0,after:j.fix?.after,late:end>j.due*30,minute:end})}catch(e){log('交付回执异常 · '+e.message)}
+ catch(e){dues.set(j.id,{j,end});if(j.type==='合同')S.contractNote='合同 #'+j.id+' · 待结算，自动重试';S.notice='订单 #'+j.id+' 待结算 · '+e.message;log(S.notice);return}
+ if(S.notice?.startsWith('订单 #'+j.id+' 待结算'))S.notice=''
+ if(j.stop){if(j.type==='合同')S.contractNote='合同 #'+j.id+' · '+j.stop+'，已退回运费';return}
+ if(!j.credited){
+  j.credited=true;S.earn=cash(S.earn+j.price)
+  if(j.type==='合同'){
+   S.weekEarn=cash(S.weekEarn+j.price);S.weekCount++
+   S.contractNote='合同 #'+j.id+' · 已自动结款 +'+j.price+' 币';log(S.contractNote)
+  }
+  if(j.fix)S.repIncome=cash(S.repIncome+j.price)
+  const drone=S.bots[j.finalDrone];if(drone)drone.income=cash((drone.income||0)+j.price)
+ }
+ try{opts.onSettle?.({buyer:j.buyer,path:j.path,order:j.id,fee:j.price,asset:j.device,scrap:j.fix?.parts||0,after:j.fix?.after,late:end>j.due*30,minute:end})}catch(e){log('交付回执异常 · '+e.message)}
 }
 function quote(o){
  if(!o||typeof o.buyer!=='string'||!o.buyer.trim()||[ID,'托管','系统','大城市'].includes(o.buyer)||!o.name?.trim()||o.name.length>60)throw Error('请填写委托人和物品名称')
@@ -518,7 +552,7 @@ function submit(o){
  if(fix&&o.asset&&gear.all.has(o.asset)){const e=gear.all.get(o.asset);if(e.locked||e.owner!==o.buyer||e.d!==o.d)throw Error('设备归属或耐久已变化')}if(fix&&opts.asset){let asset=opts.asset(o.buyer,o.asset);if(!asset||asset.d!==o.d)throw Error('请核实设备归属和最新耐久')}
  if(fix&&o.asset&&gear.all.has(o.asset)&&gear.all.get(o.asset).name!==o.name.trim())throw Error('设备名称不匹配');if(o.asset&&S.q.some(j=>j.device===o.asset))throw Error('该设备已送修')
  const parcel=fix?null:cargo(o)
- transfer(o.buyer,'托管',q.fee,'预付 #'+(S.id+1)+' '+o.name)
+ transfer(o.buyer,'托管',q.fee,'预付 #'+(S.id+1)+' '+o.name,o.kind==='合同'?session+'-contract-'+week()+'-'+(S.id+1):undefined)
  const j=fix?order('检修冰柜','正常单',o.d):order(o.kind==='外卖'?'外卖':'寄送杂货',o.kind,undefined,packed(o.kg,!!o.large),q.path)
  j.buyer=o.buyer;j.deviceName=o.name.trim();j.paid=q.fee;j.price=q.fee
  if(parcel){j.cargo=parcel.data;if(parcel.src)parcel.src.qty-=parcel.data.qty;if(o.kind==='合同')weeks.add(week())}
@@ -546,7 +580,7 @@ function settleRecord(j,end,late){
  closed.unshift({...detail(j),progress:100,refund,end,status:j.stop||j.loss|| (late?'逾期交付':j.defer?'延期交付':'已完成')})
 }
 function inspect(){
- return {speed:V()*.9,capacity:M(),notice:S.notice,orders:S.q.map(detail).concat(closed.map(j=>dues.has(j.id)?{...j,status:'待结算'}:j)),ledger:journal.map(e=>({...e})),history:S.log.slice(0,50),hunger:S.b,water:S.w,meals:S.meals,sleep:S.sleep/2,work:S.workN/2,friend:S.friend.slice(),people,places,boost:S.book?2:1,study:S.study,supply:S.supply*30,earned:S.earn,spent:S.spent,late:S.late,air:S.bots.map(d=>({km:(d.km||0).toFixed(2),count:d.count||0,repairs:d.repairs||0,income:d.income||0,load:d.f&&!d.f.aborted&&d.f.age>=d.f.a+4&&d.f.age<d.f.sign?d.f.mass:0,order:d.f?.j.id,eta:d.f?d.f.t-d.f.age:0,trips:Math.max(0,Math.min(Math.ceil((d.d-29)/2),Math.floor((d.b-10)/10))),battery:d.b,hp:d.d,route:d.f?[d.f.from,d.f.to]:null,progress:d.f?Math.floor(100*d.f.age/d.f.t):0,mode:d.f?.fast?'高耗能':'普通',cityWeek:d.f?.cityWeek,status:d.f?.cityWeek?(d.f.age>=d.f.sign?'城外返航':'外销配送'):d.f?(d.f.age>=d.f.sign?'返航':d.f.age<d.f.a+4?'取货':'送货'):d.d<30?'停飞':d.b<100?'充电':'待命'}))}
+ return {...attributes(),...mealStats(),contractNote:S.contractNote,contractIncome:S.weekEarn,contractCount:S.weekCount,speed:V()*.9,capacity:M(),notice:S.notice,orders:S.q.map(detail).concat(closed.map(j=>dues.has(j.id)?{...j,status:'待结算'}:j)),ledger:journal.map(e=>({...e})),history:S.log.slice(0,50),hunger:S.b,water:S.w,meals:S.meals,sleep:S.sleep/2,work:S.workN/2,friend:S.friend.slice(),people,places,boost:S.book?2:1,study:S.study,supply:S.supply*30,earned:S.earn,spent:S.spent,late:S.late,air:S.bots.map(d=>({km:(d.km||0).toFixed(2),count:d.count||0,repairs:d.repairs||0,income:d.income||0,load:d.f&&!d.f.aborted&&d.f.age>=d.f.a+4&&d.f.age<d.f.sign?d.f.mass:0,order:d.f?.j.id,eta:d.f?d.f.t-d.f.age:0,trips:Math.max(0,Math.min(Math.ceil((d.d-29)/2),Math.floor((d.b-10)/10))),battery:d.b,hp:d.d,route:d.f?[d.f.from,d.f.to]:null,progress:d.f?Math.floor(100*d.f.age/d.f.t):0,mode:d.f?.fast?'高耗能':'普通',cityWeek:d.f?.cityWeek,status:d.f?.cityWeek?(d.f.age>=d.f.sign?'城外返航':'外销配送'):d.f?(d.f.age>=d.f.sign?'返航':d.f.age<d.f.a+4?'取货':'送货'):d.d<30?'停飞':d.b<100?'充电':'待命'}))}
 }
 const warehouse=opts.stock||[], weeks=new Set(), records={},seenTools=new Set()
 function bucket(n=day()){return records[n]??={work:0,sleep:0,manual:0,air:0,busy:0,available:0,xp:0,parts:0,done:0,late:0,failed:0}}
@@ -602,7 +636,7 @@ function report(range='day'){
  return r
 }
 function save(){
- return JSON.stringify({version:15,S,session,serial,flown,trip,closed,journal,accounts:[...accounts],weeks:[...weeks],requests:[...requests],receipts:[...receipts],dues:[...dues],warehouse,records,seen:[...seenTools],tools:[...gear.all.values()].filter(e=>opts.autoRepair?.includes(e.owner)||S.q.some(j=>j.device===e.id)).map(e=>[e.id,e.current])},(k,v)=>k==='trace'?undefined:v)
+ return JSON.stringify({version:15,confirmedIncome:true,S,session,serial,flown,trip,closed,journal,accounts:[...accounts],weeks:[...weeks],requests:[...requests],receipts:[...receipts],dues:[...dues],warehouse,records,seen:[...seenTools],tools:[...gear.all.values()].filter(e=>opts.autoRepair?.includes(e.owner)||S.q.some(j=>j.device===e.id)).map(e=>[e.id,e.current])},(k,v)=>k==='trace'?undefined:v)
 }
 function load(raw){
  const a=JSON.parse(raw);if(a.version!==15||!a.S?.bots?.length||!Array.isArray(a.S.q)||!a.journal)throw Error('存档版本不符')
@@ -611,6 +645,11 @@ function load(raw){
  if(!a.S.inventions&&!opts.wallet&&!Object.hasOwn(opts.initialBalances||{},'大城市'))a.accounts.push(['大城市',1000000]);S=a.S;S.k=Infinity;session=a.session;serial=a.serial;flown=a.flown;trip=a.trip
  for(let [arr,data] of [[closed,a.closed],[journal,a.journal],[warehouse,a.warehouse]]){arr.length=0;for(let v of data)arr.push(v)}
  for(let [m,data] of [[accounts,a.accounts],[requests,a.requests],[receipts,a.receipts],[dues,a.dues]]){m.clear();for(let [k,v] of data)m.set(k,v)}
+ if(!a.confirmedIncome)for(const {j} of dues.values()){
+  S.earn=cash(S.earn-j.price)
+  if(j.fix)S.repIncome=cash(S.repIncome-j.price)
+  if(j.type==='合同'){S.weekEarn=cash(S.weekEarn-j.price);S.weekCount--}
+ }
  weeks.clear();a.weeks.forEach(w=>weeks.add(w));seenTools.clear();a.seen.forEach(v=>seenTools.add(v))
  for(let k in records)delete records[k];Object.assign(records,a.records)
  for(let [id,n] of a.tools)gear.all.get(id)?.restore(n)
@@ -631,7 +670,10 @@ const shopApi={sales:salesView,save,load,report,stopOrder,inventory:()=>warehous
 
  init()
  if(opts.wallet)S.money=amount(ID);S.gear=[]
- function state(){if(opts.wallet)S.money=amount(ID);return {id:ID,minute:S.n*30,location:places[S.loc],action:S.a,book:S.book,energy:S.e,mood:S.m,health:S.h,money:S.money,parts:S.p,scrap:S.scrap,recycled:S.recycled,xp:S.x,performance:S.perf,drones:S.bots.map(d=>({charge:d.b,durability:d.d,flying:!!d.f})),waitingForDoctor:!!S.wait,orders:S.q.map(j=>({asset:j.device,id:j.id,name:j.deviceName||j.c,path:j.path,weight:j.weight,fee:j.price,status:j.state,due:j.due*30})),last:S.log.slice(0,4).map(r=>r.slice())}}
+ function attributes(){
+  return {Health:cap(S.h),Energy:cap(S.e),Satiety:cap(S.b),Mood:cap(S.m),Money:amount(ID),Affinity:Object.fromEntries(people.slice(1).map((n,i)=>[n,cap(S.friend[i+1])]))}
+ }
+ function state(){if(opts.wallet)S.money=amount(ID);return {...attributes(),...mealStats(),satiety:S.b,affinity:S.friend.slice(),id:ID,minute:S.n*30,location:places[S.loc],action:S.a,book:S.book,energy:S.e,mood:S.m,health:S.h,money:S.money,parts:S.p,scrap:S.scrap,recycled:S.recycled,xp:S.x,performance:S.perf,drones:S.bots.map(d=>({charge:d.b,durability:d.d,servicing:S.service?.d===d||!!(d.readyAt>(S.n-(opts.live?1:0))*30+flown),flying:!!d.f})),waitingForDoctor:!!S.wait,orders:S.q.map(j=>({asset:j.device,id:j.id,name:j.deviceName||j.c,path:j.path,weight:j.weight,fee:j.price,status:j.state,due:j.due*30})),last:S.log.slice(0,4).map(r=>r.slice())}}
  return {restock(){add('补货');return S.log[0][2]},flightMode(mode){if(['fast','normal','auto'].includes(mode))S.mode=mode;return S.mode},service:shopApi,state,recycle,trip:()=>trip&&({...trip}),arrive,advanceAir:fleet,air:()=>S.bots.map(d=>d.f),where:()=>S.loc,traces:()=>S.bots.map(d=>d.trace),food:()=>S.b,injure(){S.h=Math.max(1,S.h-30)},treat(){S.wait=false;S.h=Math.min(100,S.h+10)},step(){next();return state()},heal(n){if(S.wait)heal(n);return state()},
  delivery(kg,kind='正常单',large=false,path){if(opts.wallet)throw Error('请使用 service.submit 提交付费订单');if(!(Number.isFinite(kg)&&kg>0&&kg<=50&&['正常单','急单','缓单','外卖'].includes(kind)))throw Error('检查订单类型和重量');return order(kind==='外卖'?'外卖':large?'杂货铺进货':'寄送杂货',kind,undefined,packed(kg,large),path).id},
  repairItem(item){if(opts.wallet)throw Error('请使用 service.submit 提交付费订单');if(!item||!Number.isFinite(item.d)||item.d<0||item.d>=100||!item.id||S.q.some(j=>j.device===item.id))throw Error('设备无须送修或已在维修')
@@ -739,152 +781,213 @@ function autoGear(host,actor){
  return ()=>{clearInterval(timer);if(typeof unlock==='function')unlock();if(typeof unuse==='function')unuse();if(typeof off==='function')off();stop?.();if(created)target.remove()}
 }
 
-const clips={cart:'推车送大件',carry:'双手抱箱',walk:'步行',rush:'小跑赶路',repair:'维修设备',drone:'检修无人机',remote:'遥控派飞',invent:'拼装小发明',sky:'发呆观鸟',nap:'打盹',sleep:'睡觉',eat:'端碗吃饭',drink:'喝水',listen:'听音乐剧',read:'翻书',sick:'身体不适',trade:'交换旧件',...{"greet":"擦肩招呼","talk":"交谈","passItem":"递接物品","checkItem":"指认核对","teamLift":"双人搬运","inspect":"演示验收","stop":"受惊拦停","yieldWay":"让行改道","decline":"拒绝委托","treat":"接受治疗"}}
+const clips={idle:'待机',cart:'推车送大件',carry:'双手抱箱',walk:'步行',rush:'小跑赶路',repair:'维修设备',drone:'检修无人机',remote:'遥控派飞',invent:'拼装小发明',sky:'发呆观鸟',nap:'打盹',sleep:'睡觉',eat:'端碗吃饭',drink:'喝水',listen:'听音乐剧',read:'翻书',sick:'身体不适',trade:'交换旧件',...{"greet":"擦肩招呼","talk":"交谈","passItem":"递接物品","checkItem":"指认核对","teamLift":"双人搬运","inspect":"演示验收","stop":"受惊拦停","yieldWay":"让行改道","decline":"拒绝委托","treat":"接受治疗"}}
 const title='好鸟物流·维修'
 function caption(s){
  const a=s.action
  for(const [id,label] of Object.entries({"greet":"擦肩招呼","talk":"交谈","passItem":"递接物品","checkItem":"指认核对","teamLift":"双人搬运","inspect":"演示验收","stop":"受惊拦停","yieldWay":"让行改道","decline":"拒绝委托","treat":"接受治疗"}))if(a.includes(label))return id;return /空车/.test(a)?'cart':/自修无人机/.test(a)?'drone':/昏睡|午休/.test(a)?'nap':/医院|医生|昏迷/.test(a)?'sick':/交换旧件/.test(a)?'trade':/打招呼/.test(a)?'greet':/聊天/.test(a)?'talk':/赶路/.test(a)?'rush':/推车/.test(a)?'cart':/亲送/.test(a)?'carry':/检修|维修|清点|巡检/.test(a)?'repair':/小发明/.test(a)?'invent':/喝水|饮料/.test(a)?'drink':/吃|用餐/.test(a)?'eat':/音乐/.test(a)?'listen':/读书|读新书/.test(a)?'read':/睡眠/.test(a)?'sleep':/休息/.test(a)?'nap':/步行/.test(a)?'walk':/无人机|派飞/.test(a)?'remote':'sky'
 }
-function renderActor(ctx,x,y,height,k='sky',t=0,face='right',loaded=true){
- const preview=arguments[8]===true
- let C=ctx,I='#233550',B='#2662ce',D='#163e88',A='#56baff',F='#fffbe6',S='#ffdbad',Y='#f7ab42',R='#d96947',M='#427e77',tau=2*Math.PI,sn=Math.sin
-function shape(c,s=I,w=2){if(c){C.fillStyle=c;C.fill()}if(s){C.lineWidth=w;C.strokeStyle=s;C.stroke()}}
-function rect(x,y,w,h,c,r=2,s=I,l=2){C.beginPath();C.roundRect(x,y,w,h,r);shape(c,s,l)}
-function el(x,y,w,h,c,s=I,l=2){C.beginPath();C.ellipse(x,y,w,h,0,0,tau);shape(c,s,l)}
-function line(c,w,...v){C.beginPath();C.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)C.lineTo(v[i],v[i+1]);shape(null,c,w)}
-function path(d,c,s=I,w=2){let p=new Path2D(d);if(c){C.fillStyle=c;C.fill(p)}if(s){C.strokeStyle=s;C.lineWidth=w;C.stroke(p)}}
-function local(x,y,k,fn,r=0){C.save();C.translate(x,y);C.scale(k,k);C.rotate(r);fn();C.restore()}
-function str(t,x,y,n,c=I){C.fillStyle=c;C.font='bold '+n+'px "Microsoft YaHei",sans-serif';C.textAlign='center';C.textBaseline='middle';C.fillText(t,x,y)}
-function grid(step,paint){
- C.save();let m=C.getTransform(),s=m.a*step,h=m.d*step,rx=Math.round;
- if(Math.abs(m.b)+Math.abs(m.c)<.001){
- C.resetTransform();paint((x,y,w,v,c)=>{let a=rx(m.e+x*s),b=rx(m.f+y*h);C.fillStyle=c;C.fillRect(a,b,rx(m.e+(x+w)*s)-a,rx(m.f+(y+v)*h)-b)})
- }else paint((x,y,w,v,c)=>{C.fillStyle=c;C.fillRect(x*step,y*step,w*step,v*step)})
- C.restore()
-}
-function cargo(x,y,k){local(x,y,k,()=>grid(2,(p)=>{
- p(-8,-7,16,14,I);p(-7,-6,14,12,'#b86539');p(-7,-6,12,10,'#e99b4b');p(-7,-6,14,2,'#ffda89');p(-7,-4,14,1,'#914531');p(-2,-6,3,6,F);p(-6,2,4,1,I)
-}))}
-function uav(t,parcel){
- if(parcel)cargo(0,14,.74)
- grid(2,p=>{for(let a of [-9,9]){
- let r=[6,4,2,5][Math.floor(t*25)%4]
- p(a-r,-8,r*2,2,I);p(a-r+1,-8,r*2-2,1,'#a1f8fe');p(a-2,-6,4,5,I);p(a-1,-6,2,3,A);p(a<0?-9:4,-3,6,2,I);p(a<0?-7:6,2,2,3,I)}
- p(-8,-3,16,6,I);p(-6,-5,12,9,I);p(-5,-4,10,7,F);p(-7,-2,14,4,F);p(-5,-2,10,5,D);p(-4,-2,8,4,I);for(let x of [-3,1])p(x,-1,2,2,'#65fffc');p(-1,-5,2,1,Y)})
-}
-function girl(k,t,face='right',loaded=true,still=false){
- const dst=C,buf=window.pixelBird||(window.pixelBird=document.createElement('canvas')),s=.32
- if(buf.width!==174){buf.width=174;buf.height=132}
- C=buf.getContext('2d',{willReadFrequently:true});C.resetTransform();C.clearRect(0,0,174,132);C.save()
- try{
- C.translate(77,104);C.scale(s,s);C.lineCap=C.lineJoin='round';pose(k,Math.floor(t*48)/48,face,loaded,still)
- let im=C.getImageData(0,0,174,132),v=im.data
- for(let i=0;i<v.length;i+=4){if(v[i+3]<100){v[i+3]=0;continue}
- v[i+3]=255
- let key=(v[i]>>3)*1024+(v[i+1]>>3)*32+(v[i+2]>>3),cache=buf.cache||(buf.cache=[]),col=cache[key]
- if(!col){const palette=buf.palette||(buf.palette='f63546 23213f 22386b 28529a 357ada 63b3ff b7e8ff fff6de 8fbade 88cb81 ffdab0 559568 e99a70 ed8066 ffc354 b7643b 743f38 33577d 5389a5 1c304f 528caa 835351 ffdab0 e99a70 ff5466 ffa134 ffe657 69db76 4bb9ff a276ed 151631 45baff 2184ee ff263d b81844 20396c 305ca3 437fc6 75bbeb afedff 98c2e4 191c39 ffdfbc 79b780 61fff1 255647 adfa60 ffb647 ee7969 243653 143878 175dcc 4691ff 82ddff ffffea 9bc6d9 ffdca6 ffab89 e28251 974428 703732 3e73a3 254a71 ffc04c 67ac81 a4d779 478688 d9503c ffed85 866351 586372 b5ebff'.split(' ').map(h=>h.match(/../g).map(s=>parseInt(s,16))))
- let min=Infinity;for(let rgb of palette){let dist=(rgb[0]-v[i])**2+(rgb[1]-v[i+1])**2+(rgb[2]-v[i+2])**2;if(dist<min){min=dist;col=rgb}}cache[key]=col}
- v[i]=col[0];v[i+1]=col[1];v[i+2]=col[2]}
- C.putImageData(im,0,0)
- }finally{C.restore();C=dst}
- C.save();C.imageSmoothingEnabled=false;C.drawImage(buf,-77/s,-104/s,174/s,132/s);C.restore()
-}
+const airClips={rest:'停坪待命',sleep:'收臂休眠',charge:'接电充能',scan:'飞前自检',spin:'旋翼启动',rise:'离坪起飞',fly:'空载巡航',turn:'转向侧倾',hover:'定点悬停',pick:'降索取货',lock:'收索锁货',carry:'载货巡航',dash:'加速配送',drop:'降索卸货',sign:'确认签收',return:'空载返航',land:'对位降落',fold:'停桨收臂',low:'低电提示',fault:'故障停飞',fix:'开盖检修'}
+const tripClips=['rest','scan','spin','rise','fly','turn','hover','pick','lock','carry','dash','drop','sign','return','land','fold','charge','sleep']
+function drawSwift(ctx,x,y,scale=1,k='rest',t=0,dir='down',phase=t%2/2,freight){
+ const c=drawSwift.buf||(drawSwift.buf=document.createElement('canvas'))
+ if(c.width!==128||c.height!==76){c.width=128;c.height=76}
+ const g=c.getContext('2d'),R=Math.round,a=Math.max(0,Math.min(1,phase)),z=a*a*(3-2*a)
+ const colors={n:'#192743',b:'#2c67b0',h:'#62c3ef',w:'#fff7da',y:'#ffb846',r:'#f15340',q:'#37d8bd',o:'#b46436'}
+ const stopped=['rest','charge','sleep','scan','low','fault','fix'].includes(k)
+ const air=k==='rise'?z:k==='land'?1-z:stopped||k==='spin'||k==='fold'?0:1
+ const spin=stopped?0:k==='spin'?a:k==='fold'?1-a:k==='dash'?1.6:1
+ const side=dir==='left'||dir==='right',back=dir==='up',beat=Math.floor(t*8)%8
+ const bank=k==='turn'?R(2*Math.sin(a*Math.PI)):0
+ const folded=k==='sleep'||k==='charge'||k==='fault',load=freight??['lock','carry','dash','drop'].includes(k)
+ g.resetTransform();g.clearRect(0,0,128,76);g.translate(64,33+R(3*(1-air)+air*Math.sin(t*4)*.62));if(dir==='left')g.scale(-1,1)
+ function p(x,y,w,h,c){g.fillStyle=colors[c];g.fillRect(x,y,w,h)}
+ function stamp(x,y,rows){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=='.')p(x+i,y+j,1,1,r[i])})}
+ function both(fn){for(let i of [-1,1]){g.save();g.scale(i,1);fn(i);g.restore()}}
 
-
-
-
-
-function pose(k,t,face='right',loaded=true,still=false){
- if(face==='left')return local(0,0,1,()=>{C.scale(-1,1);pose(k,t,'right',loaded,still)})
- if(still)t=0
- const b=sn(2.5*t),q=sn(5*t),co=Math.cos,side=['walk','rush','cart','carry','sky','drink','greet','talk'].includes(k),work=['repair','drone','invent'].includes(k),moving=['walk','rush','cart','carry'].includes(k),run=k==='rush',a=t*(run?12:k==='cart'?6.5:8),f=sn(a),sick=k==='sick',sleep=k==='sleep',nap=k==='nap',up=k==='sky',listen=k==='listen',eat=k==='eat',drink=k==='drink',read=k==='read',trade=k==='trade',u=(1-co(t*1.25))/2,reach=0,sw=(1-co(t*3))/2,bl=t%4.1<.135
- const cloth='#305ca3',shade='#20396c',boot='#191c39',milk='#ffe9bd'
- const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)}
- const sip=smooth(sw*1.28),idea=smooth((t%5-1.55)/.62)*(1-smooth((t%5-3)/.75))
- function limb(x,y,e,h,v,w,d=10,color=cloth){d+=1.5;
-  line(I,d+5,x,y,e,h,v,w);line(color,d,x,y,e,h,v,w)
+ const led=folded?'b':k==='low'?'r':k==='scan'?'q':'h'
+ const close=folded||t%2>=1.875
+ const retract=folded?2:k==='fold'?R(2*z):k==='spin'?R(2*(1-z)):0
+ both(j=>{
+   for(let i=0;i<2;i++){
+     const X=(i?11:7)-retract,Y=(i?-5:-10)+bank*j
+     for(let m=0;m<4;m++)p(X-1-m,Y+2+m,3,2,'n')
+     p(X-1,Y+1,3,2,'n');p(X,Y+1,1,1,'y')
+     let len=spin?[4,2,4,3][Math.floor(t*13*spin+i*2)%4]:4
+     p(X-len,Y,2*len+1,1,'n');p(X,Y-1,1,1,'b')
+   }
+   p(4,3,1,3,'n');p(3,5,4,1,'n')
+ })
+ if(side)stamp(-10,-1,['nnnn','..nb','nnnn'])
+ stamp(-7,-5,['.nnnnnnnnnnnn.','nhhhhhhhhhhhbn','nbbbbbbbbbbbbn','nbbbbbbbbbbbbn','nbbbbbbbbbbbbn','nbbbbbbbbbbbbn','nwwwwwwwwwwwwn','nwwwwwwwwwwwwn','.nnnnnnnnnnnn.'])
+ if(back){
+   p(-4,-2,8,3,'n');p(-3,-1,6,1,close?'b':led)
+   stamp(-3,1,['nnnnnn','nbbbbn','nn..nn'])
+ }else if(side){
+   p(1,-3,6,4,'n');p(3,-2,2,close?1:2,led)
+   p(6,0,3,2,'n');p(6,0,2,1,'y')
+   p(-5,-2,4,2,'n');p(-4,-2,2,1,'h')
+ }else{
+   p(-5,-3,10,4,'n');both(()=>p(2,-2,2,close?1:2,led))
+   p(-2,0,4,1,'w');p(-1,0,2,1,'y')
  }
- function hand(x,y,r=4.45){local(x,y,1,()=>grid(3.45,p=>{p(-2,-2,5,5,I);p(-1,-1,3,3,S);p(-1,1,3,1,R)}))}
- function arm(x,y,e,h,v,w,c=cloth){
-  limb(x,y,e,h,v,w,9,c)
-  let ang=Math.atan2(w-h,v-e)
-  local(v,w,1,()=>rect(-8,-5.2,5,10.4,shade,1,I,1.1),ang)
-  hand(v,w)
+ if(k==='fix')p(-5,-7,9,2,'b')
+ stamp(side?-1:-2,k==='fix'?-10:-8,back?['...b','.bhb','nbb.']:['b...','bhb.','.bbn'])
+ if(k==='scan'){p(-7,-5+R(8*z),14,1,'q')}
+ if(k==='fix'){let i=beat<4?0:1;stamp(4,-3+i,['...n.n','...nnn','..nn..','.nn...','nn....'])}
+ if(k==='charge'||k==='low'){p(-5,6,10,5,'n');p(5,7,1,3,'n');p(-4,7,8,3,'w');p(-4,7,k==='low'?2:(1+Math.floor(t*3)%4)*2,3,k==='low'?(beat<4?'r':'o'):'q')}
+ if(k==='fault'){p(-1,5,2,4,beat<4?'r':'y');p(-1,10,2,1,'r')}
+ if(k==='sleep')stamp(9,-13-(beat<4?1:0),['bbb','..b','.b.','bbb'])
+ if(k==='dash'||k==='return'){
+ let v=R(t*18)%5
+ if(side){p(-15-v,0,4,1,'h');p(-16-v,3,k==='dash'?6:3,1,'w')}
+ else both(()=>p(3,back?6+v:-15-v,1,4,'h'))
  }
- const dyes={n:'#23213f',d:'#22386b',b:'#28529a',c:'#357ada',h:'#63b3ff',l:'#b7e8ff',w:'#fff6de',a:'#8fbade',f:sick?'#88cb81':'#ffdab0',s:sick?'#559568':'#e99a70',p:'#ed8066',g:'#ffc354',t:'#b7643b',m:'#743f38',u:'#33577d',v:'#5389a5',i:'#1c304f',j:'#528caa',z:'#835351'}
-const frame=still?0:Math.floor(t*(run?16:k==='cart'?8:10))%8
+ if(load||k==='pick'||k==='drop'||k==='sign'){
+ const l=R(5*(k==='pick'||k==='drop'?z:k==='lock'||k==='sign'?1-z:0)),yy=6+(['pick','sign'].includes(k)?5:l)
+ both(()=>p(2,3,1,l+3,'n'))
+ if(k!=='sign'||a<.65){p(-5,yy,10,8,'n');p(-4,yy+1,8,6,'y');p(-4,yy+5,8,2,'o');p(-1,yy+1,2,3,'w')}
+ }
+ if(k==='sign')stamp(-3,-15,['.....qq','q...qq.','qq.qq..','.qqq...','..q....'])
+ const size=scale*2
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(c,x-64*size,y-33*size,128*size,76*size);ctx.restore()
+}
+
+
+function swiftStage(){
+ const modal=document.createElement('dialog')
+ modal.id='swiftStage';modal.style.cssText='width:min(820px,96vw);max-height:94dvh;overflow:auto;padding:14px;background:#f9efd7;color:#213651;border:3px solid #233552'
+ modal.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:18px">鸟形无人机 · 21 个动作</strong><button>关闭 ×</button></div><canvas width="216" height="83" style="width:100%;height:auto;display:block;image-rendering:pixelated;cursor:default"></canvas><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap"><b></b><div data-dir></div></div><div data-picks style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:4px"></div><small>动作演示不产生实际订单或收支。可切换朝向，点击「整趟配送」自动播放。</small>'
+ document.body.appendChild(modal);modal.querySelector('button').onclick=()=>modal.close()
+ const c=modal.querySelector('canvas'),g=c.getContext('2d'),buttons={},dirs={}
+ let dir='down',clip='',start=performance.now(),id
+ function add(parent,name,fn){const b=document.createElement('button');b.textContent=name;b.onclick=fn;b.style.cssText='padding:6px;font:600 14px sans-serif;border:2px solid #233552;background:#fffdf4;color:#233552;cursor:pointer';modal.querySelector(parent).append(b);return b}
+ for(let [k,n] of Object.entries({down:'正面',left:'左侧',right:'右侧',up:'背面'}))dirs[k]=add('[data-dir]',n,()=>dir=k)
+ for(let [k,n] of Object.entries({'':'整趟配送',...airClips}))buttons[k]=add('[data-picks]',n,()=>{clip=k;start=performance.now()})
+ function frame(now){
+ const t=Math.max(0,(now-start)/1000),j=Math.floor(t/2)%tripClips.length,k=clip||tripClips[j],a=t%2/2
+ let air=!['rest','charge','sleep','low','fault','fix','spin','fold','scan'].includes(k),z=k==='rise'?a:k==='land'?1-a:air?1:0
+ const p=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
+ p(0,0,216,83,'#a3deee');p(0,49,216,34,'#77bed1')
+ for(let i=0;i<9;i++){
+ let x=(i*43+222-Math.floor(t*3)%242)%242-18,y=6+i*13%31
+ p(x,y,18,2,'#f5ffff');p(x+5,y-2,8,2,'#f5ffff')
+ }
+ for(let i=0;i<13;i++){let h=3+i*17%12;p(i*19,49-h,15,h,'#6595b3');p(i*19+3,51-h,4,2,'#ffe79a')}
+ p(0,65,216,18,'#4c6486');p(0,66,216,3,'#b6c9d5')
+ for(let i=0;i<15;i++)p(i*15,72,9,2,'#ffc960')
+ p(81,69,54,12,'#243957');p(83,70,50,8,'#8aaab9')
+ p(90+z*7,73,36-14*Math.round(z),2,'#405978')
+ let dx=['fly','return','dash','carry'].includes(k)?Math.round(12*Math.sin(Math.PI*t)):0
+ drawSwift(g,108+dx,50-Math.round(z*15),1,k,t,dir,a)
+ modal.querySelector('b').textContent=(clip?'':(j+1)+' / '+tripClips.length+'　')+airClips[k]
+ for(let n in buttons)buttons[n].style.background=n===clip?'#ffca59':n===k?'#acf0dd':'#fffdf4'
+ for(let n in dirs)dirs[n].style.background=n===dir?'#ffca59':'#fffdf4'
+ id=requestAnimationFrame(frame)
+ }
+ modal.onclose=()=>{cancelAnimationFrame(id);modal.remove()};modal.showModal();frame(start)
+}
+
+function dockPose(d,minute){
+ if(d.servicing)return 'fix'
+ if(d.durability<30)return 'fault'
+ if(d.charge<=15)return 'low'
+ if(d.charge<99.99)return 'charge'
+ return minute%1440<540||minute%1440>=1320?'sleep':'rest'
+}
+
+function renderActor(ctx,x,y,height,k='sky',t=0,face='right',loaded=true,preview=false,still=false){
+ const buf=renderActor.buffer||(renderActor.buffer=document.createElement('canvas'))
+ if(buf.width!==128||buf.height!==76){buf.width=128;buf.height=76}
+ const C=buf.getContext('2d'),sn=Math.sin
+ C.resetTransform();C.clearRect(0,0,128,76);C.save()
+ C.translate(64,62);if(face==='left')C.scale(-1,1)
+ try{pose(k,Math.floor(t*24)/24,face,loaded,still)}finally{C.restore()}
+ const z=height/41
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,x-64*z,y-62*z,128*z,76*z);ctx.restore()
+function pose(k,t,face,loaded,still){
+ const idle=k==='idle',run=k==='rush',moving=['walk','rush','cart','carry'].includes(k)||idle
+ const sick=k==='sick',sleep=k==='sleep',nap=k==='nap',up=k==='sky',listen=k==='listen',eat=k==='eat',drink=k==='drink',trade=k==='trade',sw=(1-Math.cos(3*t))/2,bl=t%3.75>3.58
+ const dyes={n:'#20203e',i:'#20203e',d:'#19386d',b:'#29559a',c:'#477fc6',h:'#83b7e8',w:'#fff6dd',a:'#9ecce4',l:'#9ecce4',f:sick?'#87cd80':'#ffdfc1',s:sick?'#408276':'#edaa88',p:'#edaa88',g:'#ffca56',t:'#c26b39',m:'#703b42',u:'#345577',v:'#538eae',j:'#538eae',red:'#f44c56'}
+const frame=still||idle?0:Math.floor(t*(run?16:k==='cart'?8:10))%8
 function paintAt(x,y,fn){
- let m=C.getTransform(),sx=Math.sign(m.a),ox=Math.round(m.e+x*m.a),oy=Math.round(m.f+y*m.d)
+ let m=C.getTransform(),sx=Math.sign(m.a),ox=m.e,oy=m.f
  C.save();C.resetTransform()
- function p(i,j,w,h,c){C.fillStyle=dyes[c];C.fillRect(ox+sx*i,oy+j,w*sx,h)}
+ function p(i,j,w,h,c){C.fillStyle=dyes[c];C.fillRect(ox+sx*Math.round(i),oy+Math.round(j),w*sx,h)}
  function stamp(i,j,rows){for(let row of rows){let xx=i;for(let c of row){if(c!=='.')p(xx,j,1,1,c);xx++}j++}}
  fn(p,stamp);C.restore()
 }
-function locks(p,stamp,x,y,profile,back){
- const flow=still?0:[0,0,1,1,0,0,-1,-1][frame]
- for(let j=0;j<14;j++){
- let shift=Math.round((moving?flow:sn(t*2)*.5)*j/14)-(profile?Math.floor(j*(run?.55:.18)):0)
- let span=profile?4:6
- for(let u=-span;u<span;u++){
- const edge=Math.min(u+span,span-1-u)
- let tip=edge<2?11+edge:u<0?14:13
- if(j>=tip)continue
- let col=j>=tip-2||edge===0||(u===-1&&j>9)?'d':'b'
- p(x+u+shift-(profile?4:0),y+j,1,1,col)
+function locks(p,s,x,y,profile,back){
+ const flow=moving&&!idle?[0,0,1,1,0,0,-1,-1][frame]:Math.round(sn(t*2)*.68)
+ const tips=[5,8,10,11,12,13,13,14,14,14,14,13,13,12,11,10,8,5]
+ for(let j=0;j<16;j++){
+ const dx=Math.round((flow-(profile?(run?7:3):0))*j/15)
+ for(let i=0;i<18;i++){
+ let end=tips[i];if(j>end)continue
+ let rim=j===end||j>(tips[i-1]??-1)||j>(tips[i+1]??-1)
+ let c=rim?'n':j>end-3||i>13?'d':'b'
+ p(x-9+i+dx-(profile?1:0),y+j,1,1,c)
  }}
 }
-function longHair(back=false){if(!back)paintAt(0,0,(p,s)=>locks(p,s,0,-23,side&&face!=='down',false))}
-function portrait(p,stamp,x,y,profile,back){
- const a=(i,j,rows)=>stamp(x+i,y+j,rows)
- const shut=(bl&&!still)||sleep||nap||listen||drink&&sw>.7||eat&&sw>.88
- if(back){
- p(x-6,y-4,12,10,'b')
- a(-9,-9,['..w','..ww..dddddd','..wwddccccccdd','..awccccccccccd','..awcccccccccccd','.dbbcccccccccccd','.dbbcccccccccccd','.dbbbcccccccccbd','.dbbbbccccccbbbd','.ddbbbbbbbbbbbdd','dddbbbbbbbbbbbddd','..dbbbbbbbbbbbd'])
- a(-4,-5,['hhhh','hh'])
- a(-5,-2,['cccccbbb','..cccc','...cc'])
- a(-4,3,['cc','cc','cc','cc','cc'])
- return}
- a(-9,-9,['..............w','......dddddd.ww','....ddccccccddw','...dccccccccccw','..dcccccccccccaw','..dcccccccccccbad','.dbcccccccccccbbd','.dbccccccccccbbbd','.dbbbccccccbbbbbd','.dbbbbbbbbbbbbbbd','.ddbbbbbbbbbbbbdd','dddbbddddddddbbddd','..dbbd......dbbd','..dbd........dbd','..dd..........dd'])
- if(profile){
- a(-3,-3,['ccccccccb','ccccccbbb','bbbbbfbbbd','bbffffffb','bffffffff','bffffffff','bffffffff','bsfffffff','dbsfffff','d.ddsss'])
- a(-10,-5,['.ww','..www','aaawww','..aawww','..llaaww','....blaaa','.....dggb','......dbc','......dbb','......dd'])
- }else{
- a(-6,-4,['cccccccccccb','ccccccccccbb','bbcccccccbbb','bbbfbbbbffbb','bffffbbffffb','bffffffffffb','bffffffffffb','dffffffffffd','dsffffffffsd','dbsffffffsbd','dd.ssssss.dd'])
- a(-10,-5,['.ww','..ww','aawww','.laaww','...aaw','....ag'])
+function portrait(p,s,x,y,profile,back){
+ const top=y-15,a=(i,j,rows)=>s(x+i,top+j,rows)
+ const flip=rows=>rows.map(r=>[...r].reverse().join(''))
+ const shut=bl||sleep||nap||listen||drink&&sw>.7||eat&&sw>.88
+ const widths=[0,4,7,9,10,11,11,12,12,12,12,12,12,11,11,11,10,10,10,9,8,6]
+ for(let j=1;j<22;j++)for(let i=-widths[j];i<widths[j];i++){
+ let z=face==='left'?-1-i:i
+ let edge=Math.abs(i+.5)>=Math.min(widths[j]-1,widths[j-1],widths[j+1]||0)
+ let col=edge?'d':j>16?'d':z>7||j>12?'b':'c'
+ if(!edge&&j>=4&&j<=6&&z>=-j-2&&z<=(j===4?-2:j===5?-4:-7))col='h'
+ if(back&&j>7){let r=Math.abs(i+.5);col=r>=widths[j]-1&&(j<18||r>8)?'d':j>15-Math.floor(r*r/14)||i>7?'b':'c'}
+ p(x+i,top+j,1,1,col)
  }
- a(-4,-5,['hhhh','hh'])
- a(-2,-2,['cccc','.ccc','..c'])
- const ey=up?1:2
- for(let i of profile?[3]:[-3,2]){
+ const tuft=['....dd','..ddbb','ddbbbd','.dddbb','...ddd','..dbbb','.ddbbb','ddbbdd']
+ a(-14,9,tuft);a(8,9,flip(tuft))
+ const lock=['dbccc','dbccb','dbccb','dbbbd','dbbbd','ddbbd','.dbbd','.dbd.','..dd.','...d.']
+ if(!back){a(-11,15,lock);if(!profile)a(6,15,flip(lock))}
+ if(!back){
+ const edge=profile?(face==='left'?[14,13,13,13,12,12,11,12,13,13,12,11,10,8,9,11]:[13,12,11,9,8,10,11,12,13,13,13,11,12,13,13,12]):[12,11,9,8,10,11,12,13,13,13,11,12,12,13,13,12]
+ for(let i=0;i<16;i++){
+ let xx=i-8+(profile?3:0)
+ let e=Math.min(i,15-i),end=e===0?17:e===1?18:e<4?19:20
+ for(let j=edge[i]-1;j<=end+1;j++){
+ let c=j===edge[i]-1?'b':j>end?'d':e===0?'s':'f'
+ p(x+xx,top+j,1,1,c)
+ }}
+ const ey=up?14:15
+ for(let i of profile?[0,7]:[-4,4]){
  if(shut||trade)a(i-1,ey+1,trade?['.n.','n.n']:['nnn'])
  else if(sick)a(i-1,ey,['nn.','..n'])
- else a(i,ey,['n','n'])
+ else a(i>0?i:i-1,ey,['nn','nn'])
  }
- if(!sick){if(profile)a(0,3,['pp']);else a(-5,3,['pp......pp'])}
-
- if(listen)for(let i of [-8,5])a(i,-1,['.nn','ngg','ngt','ngt','.nn'])
-}
-function head(x,y,r,profile=side,back=false){
- paintAt(x,y,(p,s)=>{if(back)locks(p,s,0,0,false,true);portrait(p,s,0,up?-1:0,profile,back)})
+ if(!sick){a(profile?-3:-7,17,['ss']);a(profile?8:5,17,['ss'])}
+ }
+ const plume=['..d...','.dwd..','.dwwd.','dwwwd.','dwwwd.','dwwwad','dwwwad','.dwwad','.dwwad','..dwad','...dbd']
+ const ear=['.ddddd..','..dbbad.','...daad.','..daaaa.','ddaawwa.','.ddaaaw.','...ddaa.','.....dd.']
+ if(back){a(-11,0,flip(plume));a(6,7,flip(ear))}
+ else if(!profile){a(6,0,plume);a(-14,7,ear)}
+ else if(face==='left'){a(-10,0,flip(plume));a(10,8,['.ddd','ddd.','dd..'])}
+ else{a(8,0,plume.slice(0,8));a(-13,7,ear)}
 }
 function gait(){
  paintAt(0,0,(p,stamp)=>{
  const back=face==='up',profile=!back&&face!=='down',carry=k==='carry',cart=k==='cart',held=carry||cart
- const bob=still?0:[0,0,-1,-1,0,0,-1,-1][frame]*(run?2:1)
+ const bob=idle?Math.round(sn(t*2.45)*.69):(still||idle)?0:[0,0,-1,-1,0,0,-1,-1][frame]*(run?2:1)
  const x=profile?(run?2:cart?1:0):0,y=-26+bob
- const swing=still?0:[4,3,0,-3,-4,-3,0,3][frame]
+ const swing=idle?Math.round(sn(t*2.45)):(still||idle)?0:[4,3,0,-3,-4,-3,0,3][frame]
  const leg=(j)=>{
  let z=(frame+(j?4:0))%8
- let dx=still?0:(run?[6,3,0,-4,-6,-6,-2,3]:[4,2,0,-2,-4,-3,0,3])[z]
- let dy=still?0:(run?[0,0,0,1,4,6,4,2]:[0,0,0,0,1,3,2,1])[z]
- let ankle=profile?dx+(still?(j?1:-1):0):(j?2:-3),foot=profile?-dy:-dy+(still?0:Math.round(dx*.25)*(back?-1:1))
+ let dx=(still||idle)?0:(run?[6,3,0,-4,-6,-6,-2,3]:[4,2,0,-2,-4,-3,0,3])[z]
+ let dy=(still||idle)?0:(run?[0,0,0,0,4,6,4,2]:[0,0,0,0,1,3,2,1])[z]
+ let ankle=profile?dx+((still||idle)?(j?3:-3):0):(j?3:-3),foot=-dy
  let knee=profile?Math.round(dx*.52+dy*.85):ankle+(j?0:1)
  for(let i=0;i<7;i++){
  let f=i/6,xx=Math.round(i<3?(profile?0:ankle)+(knee-(profile?0:ankle))*i/3:knee+(ankle-knee)*(i-3)/3)
  let yy=Math.round((-10+bob)*(1-f)+(foot-3)*f)
- p(xx-2,yy,4,2,'n');p(xx-1,yy,2,2,j?'u':'d')
+ p(xx-2,yy,5,2,'n');p(xx-1,yy,3,2,j?'u':'d')
  }
- stamp(ankle-2,foot-4,profile?['ntmn','nmmmn','ntttmn','nnnnnn']:['ntmn','nmmn','nttn','nnnn'])
+ stamp(ankle-2,foot-4,profile?['nvvun','ntmmnn','ntttmn','nnnnnn']:['nvvun','ntmmn','ntttn','nnnnn'])
  }
  function pack(xx,yy){stamp(xx,yy,['nnnnnnnnnnn','ngggwwwgggn','ntttaaatttn','ngggwwwggtn','nggggggggtn','nggggggggtn','nwwggggggtn','ntttttttttn','nnnnnnnnnnn'])}
  function wagon(xx,yy){
@@ -898,22 +1001,22 @@ function gait(){
  if(!back)locks(p,stamp,x,y+3,profile,false)
  function arm(j){
  let sign=j===1?1:-1
- let ax=profile?x-1:sign*5,ay=y+8
- let wx=profile?(held?7:swing*sign+(run?3:0)):sign*6
+ let ax=profile?x-4:sign*5,ay=y+8
+ let wx=profile?(held?7:swing*sign+(run?3:0)):sign*8
  let wy=profile?(held?-13:run?-14-Math.round(sign*swing/2):-10+bob-Math.abs(swing)*.5):-10+bob+(held?-2:Math.round(swing*sign*.7)*(back?-1:1))
  wy=Math.round(wy)
- let ex=profile?Math.round((ax+wx)/2)-(run?3:1):sign*6,ey=run?ay+4:Math.round((ay+wy)/2)+1
+ let ex=profile?Math.round((ax+wx)/2)-(run?3:1):sign*7,ey=run?ay+4:Math.round((ay+wy)/2)+1
  for(let i=0;i<=8;i++){
  let f=i<4?i/4:(i-4)/4
  let xx=Math.round(i<4?ax*(1-f)+ex*f:ex*(1-f)+wx*f),yy=Math.round(i<4?ay*(1-f)+ey*f:ey*(1-f)+wy*f)
- p(xx-2,yy-1,4,3,'i');p(xx-1,yy-1,2,2,i>6?'a':i>4?'u':'v')}
- stamp(wx-2,wy,['nffn','nssn','.nn.'])
+ p(xx-2,yy-1,5,3,'i');p(xx-1,yy-1,3,2,i>6?'a':i>4?'u':'v')}
+ stamp(wx-2,wy,['nfffn','nsssn','.nnn.'])
  }
  if(profile)arm(-1)
  stamp(x-5,y+6,['.niwwwwin.','nvutggtuvn','nvuuaauuvn','niaguu gain'.replace(' ',''),'niujjjuuin','niuuuuuuin','niiuuuuiin','nmmmg gmmmn'.replace(' ',''),'nttmggmmmn','nttnuuuuin','nnniiiinnn'])
  stamp(x-6,y+13,['ngggn','ntttn','nmttn','.nnn.'])
- if(back)locks(p,stamp,x,y+3,false,true)
  if(!profile){arm(-1);arm(1)}
+ if(back)locks(p,stamp,x,y+3,false,true)
  if(cart&&profile){
  wagon(21,-1);p(6,-14,5,1,'n')
  for(let i=0;i<11;i++)p(10+Math.floor(i/3),-14+i,2,1,'i')
@@ -933,29 +1036,35 @@ if(sleep||up||listen||sick){
  function stamp(i,j,rows){for(let line of rows){let a=i;for(let c of line){if(c!=='.')place(a,j,1,1,c);a++}j++}}
  portrait(place,stamp,0,0,profile,false)
  let cos=Math.cos(angle),sin=Math.sin(angle)
- for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
+ for(let i=-20;i<=20;i++)for(let j=-20;j<=20;j++){
  let c=dots.get(R(i*cos+j*sin)+100*R(j*cos-i*sin));if(c)p(x+i,y+j,1,1,c)
  }
  }
  if(sleep){
  p(-23,-19,3,19,'m');p(-22,-18,1,17,'t');p(20,-10,3,10,'m')
  p(-21,-9,42,6,'n');p(-21,-9,42,4,'w');p(-20,-5,40,1,'a')
- p(-20,-12,18,4,'a');p(-19,-13,16,4,'w')
- p(-8,-18,8,5,'f')
- s(-19,-24,[
- '.....ddddd......',
- '...dbbbbbbb.....',
- '..dbcccccbffff..',
- '.dbchhccbbfffff.',
- '.bchhccbbffnfff.',
- 'dbccccccfffnfff.',
- 'dbccccbbbfpffff.',
- 'dbccbbwwwfpfff..',
- '.bbbwwwwaabbbd..',
- '.dbwwaaabbbbbbd.',
- '..daabbbbbbbddd.',
- '...dddddddd.....'])
- let y=-17-R(.65*sn(t*2.7))
+ p(-20,-13,18,5,'a');p(-19,-13,16,4,'w')
+ p(-7,-19,6,5,'n');p(-7,-18,6,4,'f')
+ s(-22,-30,[
+'.......nnnnnn........',
+'.....nnccccccnn......',
+'...nncccccccccbnnnn..',
+'..nccchhhcccbbfffffn.',
+'.nccchhccccbbfffffffn',
+'.ncccccccccbffnfffffn',
+'ncccccccccbbffnfffffn',
+'nccccccccbbfffnfffffn',
+'nccccccbbbbbfffffff n.'.replace(' ',''),
+'nbcccbbbbbbffssffffn.',
+'nbbbbbbbwwwfffffffn..',
+'ndbbbbwwwwaaabbbbn...',
+'.ndbwwwaaabbbbbbbbn..',
+'..nwwaaabbbbbbbbbbdn.',
+'.nwaabbbbbbbbbbbddn..',
+'.nnnbbbbddddddddnn...',
+'...ndddnnnnnnnnn.....',
+'....nnn..............'])
+ s(-20,-23,['..dddaa','ddwwaad','dwwaad.','ddd....']);let y=-19-R(.65*sn(t*2.7))
  for(let i=-5;i<20;i++){
  let top=y+Math.floor(Math.max(0,i-1)/5)+(i>=18?1:0)
  p(i,top,1,-5-top,'d');p(i,top+1,1,-7-top,i<-2?'l':'v')
@@ -968,10 +1077,10 @@ if(sleep||up||listen||sick){
  let sway=listen?R(1.5*sn(t*3.93)):0,beat=listen?R(Math.max(0,sn(t*7.86))):0
  let heave=sick?R(4*pulse(.95,1.55,3.25,4.15)):0
  let X=sway+heave,Y=-26+beat+heave
- if(sick&&u<.8){dyes.f='#ffdab0';dyes.s='#e99a70'}
+ if(sick&&u<.8){dyes.f='#ffdfc1';dyes.s='#edaa88'}
  locks(p,s,X,Y+3,up||heave>0,false)
  for(let j of [-1,1]){
- let x=j*3;p(x-2,-10,4,10,'i');p(x-1,-9,2,6,'u');s(x-2,-4,['ntmn','nmmn','nttn','nnnn'])
+ let x=j*3;p(x-2,-10,5,10,'i');p(x-1,-9,3,6,'u');s(x-2,-4,['nvvun','ntmmn','ntttn','nnnnn'])
  }
  p(-5,-19,10,12,'i');p(-4,-18,8,10,'u')
  p(-5,-11,10,2,'m');p(-6,-11,4,4,'t');p(-5,-11,3,1,'g');p(0,-11,2,2,'g')
@@ -979,17 +1088,17 @@ if(sleep||up||listen||sick){
  if(up){
  p(-2,-24,5,7,'s');p(-1,-24,4,6,'f');p(-3,-19,6,2,'g')
  let look=(1-Math.cos(1.31*t))/2
- tiltHead(0,-26,-.08-.31*look,true)
+ tiltHead(0,-28,-.08-.31*look,true)
  s(-6,-18,['.iii','ivvi','ivvi','iuui','iuui','iuui','iaai','iffi','issi','.nn.'])
  for(let j=0;j<3;j++){
- let x=7+j*8-R(t%4.8*2),y=-38+4*(j%2)+R(sn(3*t+j))
+ let x=19+j*8-R(t%4.8*2),y=-49+4*(j%2)+R(sn(3*t+j))
  s(x,y,sn(t*9+j)>.1?['n.....n','.nn.nn.','...n...']:['.......','.nn.nn.','n..n..n'])
  }
  }else if(listen){
  tiltHead(X,Y,0,false)
- s(X-8,Y-10,['.....nnnnnn.....','...nnvvvvvvnn...','..nv........vn..','.nv..........vn.','.n............n.','nv............vn','nv............vn','nv............vn','nv............vn'])
+ s(X-8,Y-15,['.....nnnnnn.....','...nnvvvvvvnn...','..nv........vn..','.nv..........vn.','.n............n.','nv............vn','nv............vn','nv............vn','nv............vn'])
  for(let j of [-1,1]){
- let x=X+j*7
+ let x=X+j*10
  s(x-2,Y-2,['.nnn.','ngggn','ngtgn','ngtgn','ngggn','.nnn.'])
  let elbow=R(X*.6)+j*8
  for(let a=0;a<5;a++){let xx=R(j*4+(elbow-j*4)*a/4);p(xx-2,-19+R(a*.45),4,4,'i');p(xx-1,-18+R(a*.45),2,2,'v')}
@@ -997,7 +1106,7 @@ if(sleep||up||listen||sick){
  s(x-2,Y+1,['.nnn','nffn','nssn','naan'])
  }
  for(let i=0;i<6;i++){
- let v=(t*.55+i/6)%1,x=[-18,-11,-3,6,13,19][i]+R(sn(v*6+i)),y=-31-R(11*v)-(i===2||i===3?6:0)
+ let v=(t*.55+i/6)%1,x=[-21,-15,-5,6,15,21][i]+R(sn(v*6+i)),y=-38-R(11*v)-(i===2||i===3?6:0)
  let c=['d','m','b'][i%3]
  const mask=i%2?['..####','..#..#','..#..#','..#..#','###.##','##..##']:['..##.','..###','..#.#','..#..','###..','##...']
  s(x-2,y-(i===1?4:0),mask.map(r=>r.replaceAll('#',c)))
@@ -1009,7 +1118,7 @@ if(sleep||up||listen||sick){
  if(u>.8&&u<4.1)s(X-8,Y-4,['.h.','hlh','hhh','.b.'])
  let len=step(1.52,2.22),tail=step(2.98,3.44)
  if(len>tail){
- let cols=['#ff5466','#ffa134','#ffe657','#69db76','#4bb9ff','#a276ed']
+ let cols=['#f44c56','#c26b39','#ffca56','#87cd80','#83b7e8','#a276ed']
  for(let i=0;i<6;i++){dyes[i]=cols[i];for(let j=R(24*tail);j<=R(24*len);j++){
  let v=j/24,xx=X+5+R(17*v-(i-2)*v*.8),yy=Y+4+R(17*v*v-v*3+sn(t*10+v*7)*v+i*(1-v*.48))
  p(xx,yy,2,3,i)
@@ -1042,7 +1151,7 @@ if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay'
  }else if(talk){
  let a=u<2.4?1:0;nod=!a?R(2*Math.max(0,sn((u-2.4)*6))):0
  near=a?[8,-15+R(2*sn(t*6))]:[2,-11];other=!a?[8,-15+R(2*sn(t*6))]:[2,-11]
- bubble(a?left:right,-42,Math.floor(t*5)%3)
+ bubble(a?left:right,-51,Math.floor(t*5)%3)
  }else if(lift){
  carry=R(12*ramp(1.45,3.25));left=-20+carry;right=8+carry
  duck=R(5*(pulse(.05,.55,.85,1.35)+pulse(3.2,3.75,4,4.6)))
@@ -1063,7 +1172,7 @@ if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay'
  }else if(halt){
  right-=R(12*ramp(0,1.15));left-=R(5*ramp(.7,1.05))
  let a=pulse(.65,.94,3,4);turn=-R(3*a);near=[R(1+10*a),R(-10-10*a)];far=[8,-10-R(7*a)]
- steps2=u<1.15?sn(t*10):0;if(u>.7&&u<2)s(left-2,-42,['gg','gg','gg','..','gg'])
+ steps2=u<1.15?sn(t*10):0;if(u>.7&&u<2)s(left-2,-51,['gg','gg','gg','..','gg'])
  }else if(giveWay){
  left=-20+R(10*ramp(0,.8))-R(5*ramp(3.7,4.7));right=29-R(58*ramp(1.1,3.65))
  seat=-R(6*pulse(.8,1.2,3.5,4));front=u>.85&&u<3.7;faceRight=u>3.7?-1:1
@@ -1099,8 +1208,8 @@ if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay'
  }
  function rejection(x){
  if(!no||u<.8||u>3.38)return
- dyes.red='#f63546'
- let y=-45+R(2*(1-stepIn()))
+ dyes.red='#f44c56'
+ let y=-53+R(2*(1-stepIn()))
  function stepIn(){return ramp(.8,1.06)}
  for(let j=0;j<2;j++)for(let i=0;i<8;i++)for(let d of [-1,1]){
  let w=j?2:4;p(x+d*(i-3)-2+j,y+i-1+j,w,w,j?'red':'w')
@@ -1109,7 +1218,7 @@ if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay'
  if(show)device(u>3)
  if(check)crate(-4,-10,10,10)
  let own
- if(faceRight<0){const tr=C.getTransform();C.translate(2*(77+left),0);C.scale(-1,1)}
+ if(faceRight<0){const tr=C.getTransform();C.translate(2*(64+left),0);C.scale(-1,1)}
  own=person(left,1,false,duck,steps,near,far,turn,nod)
  own();rejection(left)
  if(faceRight<0)C.resetTransform()
@@ -1124,192 +1233,71 @@ if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay'
  return
 }
 
+if(k==='sit'){
+ paintAt(0,0,(p,s)=>{
+  const breath=Math.round(sn(t*2)*.55),kick=Math.round(sn(t*3)*1.35)
+  locks(p,s,0,-19+breath,false,false)
+  p(-7,-17,14,10,'n');p(-6,-17,12,8,'u');p(-2,-16,4,5,'v');p(-2,-15,4,1,'g')
+  p(-6,-10,12,2,'m');p(-1,-10,2,2,'g')
+  for(const j of [-1,1]){
+   let x=j*4,dy=Math.min(0,j*kick)
+   p(x-3,-9,6,7,'n');p(x-2,-8,4,4,'u');p(x-2,-8,4,1,'v')
+   s(x-3,-4+dy,['nmmmn.','nttttn','nnnnnn'])
+   p(j*7-2,-16,5,8,'n');p(j*7-1,-15,3,6,'v')
+   s(x-2,-12,['nnnnn','nvvvn','nfffn','nsssn','.nnn.'])
+  }
+  portrait(p,s,0,-22+breath,false,false)
+ });return
+}
 if(moving){gait();return}
-function speech(x,y){
- local(x,y,1,()=>{path('M-13 -10 H13 Q20 -10 20 -3 V3 Q20 10 13 10 H-5 L-13 16 L-11 10 Q-20 10 -20 3 V-3 Q-20 -10 -13 -10Z',F,I,1.6)
- for(let i=-1;i<=1;i++)el(i*7,-Math.max(0,sn(5*t-i)),1.7,1.7,I,null)})
+paintAt(0,0,(p,s)=>{
+ const R=Math.round,b=R(sn(t*2)*.55),wave=R(sw*4),work=['invent','repair','drone'].includes(k)
+ const y=nap?-20:work||eat||k==='read'?-25+b:-26+b
+ locks(p,s,0,y+3,drink,false)
+ for(let x of [-3,3]){p(x-2,-10,5,10,'n');p(x-1,-9,3,6,'u');s(x-2,-4,['nvvun','ntmmn','ntttn','nnnnn'])}
+ p(-6,-20,12,13,'n');p(-5,-19,10,11,'u');p(-4,-18,8,1,'g');p(-5,-11,10,2,'m');p(-1,-11,2,2,'g');s(-7,-11,['ngggn','ntttn','nmttn','.nnn.'])
+ function arm(j,x,Y){
+ let ex=j*8,ey=-11
+ for(let r of [2,1])for(let i=0;i<=12;i++){
+ let f=i/6,h=f<1?j*5*(1-f)+ex*f:ex*(2-f)+x*(f-1),v=f<1?-17+6*f:ey*(2-f)+Y*(f-1)
+ p(R(h)-r,R(v)-r,2*r+1,2*r+1,r===2?'n':j<0?'v':'u')}
+ s(x-2,Y-1,['nfffn','nsssn','.nnn.'])
  }
- function desk(y){for(let j of [-1,1])rect(j*33-4,y,8,-y,boot);rect(-46,y,92,8,'#e4a367',3);line('#ffe2a3',1.6,-42,y+2,42,y+2)}
- function zz(x,y){for(let i=0;i<2;i++)str(i?'z':'Z',x+i*9,y-12*i+2*b,12-i*2,D)}
-
- if(sleep){
- rect(-69,-53,8,53,'#a96845',3);rect(-69,-17,138,13,boot);rect(60,-30,9,30,boot)
- rect(-64,-28,126,14,milk,6)
- rect(-63,-47,55,25,F,10)
- local(-31,-51,.94,()=>head(0,0,-.44,false))
- local(0,-1.3*b,1,()=>{
- path('M-14 -46 Q7 -56 27 -45 Q49 -46 58 -32 V-14 H-17 Q-23 -24 -14 -46Z','#699fd7')
- for(let i of [3,25,47])str('✦',i,-29+4*sn(i),10,F)
- path('M-19 -47 Q-13 -50 -5 -49 L-10 -14 H-22Z','#d3f4f9')
- hand(-16,-43)})
- zz(-2,-76);return}
- if(nap){
- rect(-36,-46,7,46,boot);rect(-32,-19,40,6,boot);rect(-24,-35,37,17,shade,6);for(let i of [-9,6]){rect(i-5,-24,11,20,cloth);rect(i-5,-10,15,10,boot,3)}rect(-25,-55,43,29,cloth,12);desk(-36)
- arm(-23,-51,-28,-46,16,-44,shade);arm(18,-52,26,-40,-11,-40);line('#84abd2',2,-4,-41,17,-41)
- local(-3,-63+.7*b,.96,()=>head(0,0,.32,false))
- zz(34,-74);return}
- let bob=run?-1.8+2.35*co(2*a):moving?-2.2*Math.abs(f):.75*b-4*reach,lean=k==='cart'?6:run?4:k==='carry'?-3:work?3:0
- if(moving&&(face==='up'||face==='down')){
- const back=face==='up',push=k==='cart',box=k==='carry',step=still?0:f
- function trolley(){
- local(0,back?-39:14,1,()=>{
- for(let j of [-1,1]){rect(j*23-4,-11,8,12,I,3);line(A,2,j*23-2,-7+step*2,j*23+2,-7+step*2)}
- path('M-30 -8 L-25 -22 H25 L30 -8Z','#9fcedb')
- rect(-30,-9,60,6,shade)
- if(back){rect(-36,-27,72,18,'#a4ccda',3);line(shade,2,-34,-19,34,-19)}
- if(loaded){if(back){cargo(-18,-43,1.24);cargo(18,-43,1.24);cargo(0,-71,1)}else{cargo(0,-29,1.56);cargo(1,-55,.75)}}
- })
- }
- if(back&&push)trolley()
- if(back&&box)local(0,-40+bob,1,()=>{C.scale(1.77,1.15);cargo(0,0,1)})
- for(let j of [-1,1]){
- let dz=step*j*(back?-1:1),foot=-6+dz*4-(still?0:Math.max(0,j*co(a))*(run?11:5))
- limb(j*7,-30+bob,j*(8+(run?2:1)*dz),-18+dz*4+bob,j*9,foot,11,shade)
- rect(j*9-6,foot-4,12,10,boot,3);line(I,2,j*9-5,foot+5,j*9+5,foot+5)
- }
- local(0,bob,1,()=>{
- if(!back)longHair();rect(-16,-56,32,34,cloth,8)
- for(let j of [-1,1]){line('#a1c4eb',4,j*10,-54,j*8,-41);el(8*j,-42,2,2,Y)}
- rect(-17,-32,34,8,'#77482e');rect(-4,-32,8,7,Y,0,I,2);rect(back?8:-19,-30,11,13,'#b66a36')
- if(!back){rect(-14,-55,28,5,Y,0,null);rect(-7,-42,14,8,shade,0);rect(-6,-42,12,3,A,0,null)}
- if(push&&!back)trolley()
- if(box&&!back)cargo(0,-35,1.29)
- if(push){for(let j of [-1,1])line(I,4,20*j,-34,back?32*j:24*j,back?-51:0);if(!back){line(I,6,-23,-34,23,-34);line(A,2,-22,-34,22,-34)}}
- for(let j of [-1,1]){
- let v=j*step*(back?1:-1)
- if(push||box)arm(j*14,-48,j*24,-39,j*(push?20:18),push?-34:-29)
- else arm(j*14,-47,j*(19+2*v),-34+4*v,j*(run?15:19),-22+(run?10:5)*v-(run?8:0))
- }
- if(!back)head(0,-80,step*.028,false)
- else{
- head(0,-80,0,false,true);longHair(true)
- }
- })
- return
- }
- if(k==='cart'){
- for(let x of [49,99])local(x,-7,1,()=>{el(0,0,7,7,I);line(F,2,-5,0,5,0);el(0,0,2,2,Y,null)},t*9)
- line(I,6,28,-45,36,-45,44,-16,109,-16);line(A,2.5,28,-45,36,-45,44,-16,109,-16)
- if(loaded){cargo(74,-41,1.72);cargo(71,-77,1);line('#92583e',2,88,-62,88,-22)}
- }
- for(let j of [-1,1]){
- if(run){
- // Touchdown, support, push-off, heel recovery and knee drive.
- const keys=[[13,-6,10,-19,-.12],[3,-6,9,-18,0],[-8,-6,4,-17,.13],[-17,-9,-5,-18,.52],[-23,-17,-10,-23,.99],[-18,-25,-4,-21,1.28],[-6,-22,7,-20,1.03],[6,-16,14,-23,.5],[15,-12,16,-24,.09],[18,-9,13,-22,-.19]]
- const z=((a/(2*Math.PI)+(j<0?.5:0))%1)*10,i=Math.floor(z)
- let [x,y,kx,ky,r]=keys[i].map((v,m)=>v+(keys[(i+1)%10][m]-v)*(z-i))
- limb(0,-30+bob,kx,ky+bob*.65,x,y,11,j<0?shade:'#446797')
- local(x,y,1,()=>{rect(-6,-5,16,10,boot,4);line(I,2.4,-5,4,9,4);line(milk,1,0,-2,4,-2)},r)
- continue
- }
- let stride=j*f,raise=moving?Math.max(0,j*co(a)):0
- let x=moving?stride*(run?21:k==='walk'?15:11):j*8,y=-6-raise*(run?16:7)
- let knee=moving?x*.52+raise*(run?17:9)+2:j*8
- limb(j*(moving?3:7),-30+bob,knee,-18-raise*(run?8:3)+bob,x,y,11,j===-1?shade:'#446797')
- local(x,y,1,()=>{rect(-6,-6,17,11,boot,4);line(I,2.6,-5,4,10,4);line(milk,1,0,-3,4,-3)},moving?raise*.6:0)
- }
- local(lean,bob,1,()=>{
- let tilt=work?.1+.05*q:listen?.14+.105*b:eat?.15+.06*sw:read?.14:sick?.12:up?-.04-.39*Math.min(1,Math.max(0,(1-co(t*1.18))*.77-.21))+.036*b:drink?-.23*sw:k==='carry'?.13:run?.11:k==='talk'?.08*q:0
- if(eat||read)tilt=0
- if(drink)tilt=-.16*sw
- if(k==='invent')tilt-=.18*idea
- let hx=run?5:side?1:work?3:0,hy=-80+(work||read||eat||sick?5:listen?3:0)+(up?-2:0)+(eat?1.4*sw:0)-(k==='invent'?3*idea:0)
- longHair()
- if(k==='carry')arm(8,-49,23,-36,35,-32,shade)
- function swing(j){
- let angle=.32+.96*j*co(a+.72),fore=angle-1.65
- let x=j<0?3:-3,ex=x-17*sn(angle),ey=-48+17*co(angle)
- arm(x,-48,ex,ey,ex-16*sn(fore),ey+16*co(fore),j<0?shade:cloth)
- }
- if(run)swing(-1)
- if(k==='walk')arm(1,-48,5-10*f,-36,7-18*f,-25,shade)
- if(k==='cart')arm(7,-49,17,-40,30,-45-bob,shade)
- let w=side?12:16
- rect(-w,-56,w*2,34,cloth,3,I,4)
- rect(-w,-55,w*2,6,'#ffb647',0,I,2)
- for(let j of [-1,1]){line('#9ccced',4,j*(w-5),-54,j*(w-7),-43);el(j*(w-7),-43,1.8,1.8,Y,null)}
- rect(-6,-41,13,8,'#244e82',1);line('#96c8d9',1,-4,-39,4,-39)
- rect(-w-1,-31,w*2+2,6,'#71452e');rect(-3,-31,7,6,Y,1)
- line(I,3,-w,-36,-w,-24);el(-w,-36,3,3,'#bcd2df',I,1)
- rect(-w-5,-30,11,14,'#ba6b37');line('#ffd388',2,-w-3,-27,-w+4,-27)
- head(hx,hy,tilt)
- if(run)swing(1)
- else if(k==='walk')arm(-5,-49,-7+15*f,-36,-4+22*f,-25-5*f)
- else if(k==='cart')arm(-5,-49,6,-37-bob,23,-45-bob)
- else if(k==='carry'){
- cargo(23,-40,1.13);arm(-6,-48,1,-27,20,-25);hand(39,-32)
- }else if(work){
- desk(-28-bob)
- local(0,-28-bob,1,()=>{
- if(k==='drone')local(0,-10,.82,()=>uav(0,false))
- else if(k==='invent'){rect(-14,-9,28,9,M);line(I,2,-7,-9,-5,-19,7,-19,10,-10);el(0,-15,6,6,Y);el(0,-15,2,2,I)}
- else{rect(-16,-12,32,12,'#839eac');str('⚙',0,-8,18,I)}
- let twist=sn(t*8)*(k==='invent'?1-idea:1)
- arm(-14,-20,-25,-7,-14,-8)
- let vx=16+twist*2,vy=-17+q*2
- arm(14,-20,28,-8,vx,vy)
- local(8,-9,1,()=>{line(I,5,0,0,13,-15);line('#bdd3db',2,0,0,13,-15);el(13,-15,4,4,'#abc7d3',I,1.5);line(F,2,13,-15,16,-18)},.22*twist)
- hand(vx,vy)
- })
- if(k==='invent'){
- C.save();C.globalAlpha*=idea
- local(32,-101-13*idea+b,.52+.18*idea,()=>{
- el(0,-2,19,19,'#ffcf4940',null)
- for(let i=-1;i<=1;i++){C.save();C.rotate(i*1.1);line('#e59114',2,0,-14,0,-14-4*idea);C.restore()}
- path('M-5 9 C-5 4 -11 4 -11 -3 A11 11 0 1 1 11 -3 C11 4 5 4 5 9Z','#ffdd48')
- line(F,2,-6,-5,-4,-8);line('#995516',1.4,-3,0,0,5,3,0);rect(-5,8,10,6,A)});C.restore()}
+ function table(){p(-15,-10,30,4,'n');p(-14,-9,28,2,'t');p(-14,-9,27,1,'g');for(let x of [-12,9]){p(x,-6,3,6,'n');p(x+1,-6,1,6,'m')}}
+ if(nap){table();arm(-1,4,-12);arm(1,-4,-11);portrait(p,s,0,y,false,false);for(let i=0;i<2;i++)s(15+6*i,-38-6*i+b,['nnnn','..n.','.n..','nnnn']);return}
+ portrait(p,s,0,y,drink,false)
+ if(work){
+ table();arm(-1,-5,-12)
+ if(k==='drone'){drawSwift(C,64,47,.39,'fix',t,'right')}
+ else if(k==='invent'){s(-5,-18,['..n.......','..n....nn.','.nnnnnnnn.','nvvaaaauun','nunnnnnnun','nunghhgnun','nunnnnnnun','.nnnnnnnn.'])
+ if(t%5>1.6&&t%5<3.5)s(10,-48+b,['....g....','g..nnn..g','..ngwgn..','.ngwgggn.','.ngggggn.','..ngggn..','g..nan..g','...nnn...'])}
+ else s(-5,-16,['nnnnnnnnnn','naavvvvvan','nvunnnuvvn','nvunanugvn','nuunnnuuun','nnnnnnnnnn'])
+ let d=R(2*sn(8*t));arm(1,7+d,-15+d)
+ s(4+d,-21+d,['.....n.n','....nana','....naan','...nann.','..nan...','.nan....','nnn.....'])
  }else if(eat){
- arm(-13,-48,-23,-33,-6,-29)
- let x=7-7*sw,y=-39-18*sw
- arm(14,-48,27,-31-8*sw,x+11,y+6)
- line(I,2,x,y,x+20,y+8);line(I,1.6,x,y+2,x+20,y+13)
- if(sn(3*t)>0)el(x,y,4,3,F,I,1)
- el(-3,-38,14,5,F);path('M-19 -38 H13 Q11 -25 3 -25 H-9 Q-17 -25 -19 -38Z','#8ac8e7')
- line(F,2,-16,-34,10,-34);line(I,3,-9,-24,3,-24);hand(-13,-28)
+ arm(-1,-5,-12);arm(1,9-wave,-13-wave)
+ s(-7,-16,['..wwwwwww..','nwwwwwwwwwn','naaaaaaaaan','.nvvvvvvvn.','..nbbbbbn..','...nnnnn...'])
+ for(let j=0;j<9;j++)p(5-wave+j,-17-wave+R(j*.45),1,1,'m')
+ s(3-wave,-17-wave,['www','ww.'])
  }else if(drink){
- let x=15+5.5*sip,y=-44-25*sip,r=-.89*smooth((sw-.47)/.53)
- local(x,y,1,()=>{rect(12,4,10,10,null,4);rect(0,0,15,18,'#78d1cc',3);line(F,2,1,2,14,2)},r)
- arm(-5,-48,8+3*sip,-31-10*sip,x+4*co(r)-11*sn(r),y+4*sn(r)+11*co(r))
- }else if(listen){
- for(let j of [-1,1]){arm(13*j,-48,32*j,-52,24*j-b*2,-73+j*(3+2*b));str('♪',j*42,-82+j*8+4*q,15,D)}
- }else if(sick){
- arm(-14,-48,-21,-32,6,-35);arm(14,-48,19,-29,-4,-30)
- }else if(read){
- const turn=smooth((t%3.6-1.5)/1.15),lift=sn(Math.PI*turn),px=17*co(Math.PI*turn)
- arm(-14,-48,-26,-30,-18,-38,shade)
- arm(14,-48,26,-30,18,-38)
- local(0,-41,1,()=>{
- path('M-20 -10 L0 -5 L20 -10 V10 L0 14 L-20 10Z','#a74e36')
- // Page rises from the inside of the spine, behind both covers.
- path('M0 -5 Q'+(px*.55+9*lift)+' '+(-7-10*lift)+' '+px+' '+(-10-11*lift)+' Q'+(px-6*lift)+' -9 0 7Z',milk,I,1.25)
- path('M-19 -11 Q-7 -11 0 -6 Q7 -11 19 -11 L19 -8 L0 -3 L-19 -8Z',F,I,1.2)
- path('M-20 -8 L0 -3 L20 -8 V10 L0 14 L-20 10Z','#aa5946')
- line('#f7bd75',2,0,-2,0,12);line(milk,1.5,6,0,15,-2)
- hand(-19,5);hand(19,5)
- })
- }else if(trade||k==='remote'){
- let y=read?-43:trade?-35-2*q:-38
- for(let j of [-1,1])arm(j*14,-48,j*23,-29,j*15,y)
- local(0,y,1,()=>{
- if(trade){rect(-15,-7,30,15,'#af794a');str('⚙',0,-1,18,F);speech(45,-72+b*2)}
- if(k==='remote'){rect(-15,-7,30,15,I,5);line(I,2,-10,-6,-14,-14);rect(-7,-4,14,8,A);for(let j of [-1,1])el(j*11,q,2,2,Y,null)}
- })
- if(k==='remote'&&preview)local(49,-88+6*b,.82,()=>uav(t,true))
- }else if(up){
- arm(-6,-49,-19,-37,-13,-29)
- C.save();C.globalAlpha=Math.min(1,Math.max(0,(1-co(t*1.18))-.22));for(let i of [0,1]){let x=39+i*17+7*b,y=-115+i*10+3*b;line(I,2,x,y-3-2*q,x+6,y,x+12,y-3-2*q)}C.restore()
- }else if(k==='greet'){
- arm(-5,-48,22,-49,32+6*sn(t*9),-68+3*q);line(Y,2,42,-72,47,-75);line(Y,2,43,-68,50,-67)
- }else if(k==='talk'){
- arm(-6,-49,4,-33,22+3*q,-37-6*b);speech(45,-99+2*b)
+ arm(-1,3+wave,-12-wave*2);arm(1,9,-13-wave)
+ s(4+wave,-18-wave*2,wave>=3?['.nnn...','nwwann.','nwwwwan','.nwwwan','..naann','...nn..']:['nnnnnn','nwwwan','naaaann','nvvvnnn','nnnnnn'])
+ }else if(k==='read'){
+ arm(-1,-7,-12);arm(1,7,-12);s(-8,-18,['nnnnnn....nnnnnn','nwwwwwnnnnwwwww n'.replace(' ',''),'nwaaawwnnwwaaawn','nwwwwwwnnwwwwwwn','nwaaawwnnwwaaawn','nwwwwwwnnwwwwwwn','nttttttnnttttttn','.nnnnnnnnnnnnnn.'])
+ if(sw>.15&&sw<.85)p(4-wave*2,-19,2,7,'a')
+ }else if(trade){
+ arm(-1,-6,-11);arm(1,9+wave,-14)
+ s(7+wave,-19,['.nnn.','naaan','nanan','naaan','.nnn.']);s(-6,-51+b,['.nnnnnnnnnnn.','nwwwwwwwwwwwn','nwnnwnnwnnwwn','nwwwwwwwwwwwn','.nnnnnnwnnnn.','......nn.....'])
+ }else{
+ arm(-1,-4,-12);arm(1,4,-12);s(-5,-16,['.n......n.','nnnnnnnnnn','naannnnaan','nngnhhngnn','.nnnnnnnn.'])
+ // Only the isolated pose preview owns a prop. Live drones belong to the fleet.
+ if(preview&&k==="remote")drawSwift(C,64+26+wave,62-30-wave*2,.46,"rise",t,"right",sw)
+
  }
- })
+})
+}
 }
 
-
- ctx.save();ctx.translate(x,y);ctx.scale(height/114,height/114);ctx.lineCap=ctx.lineJoin='round'
- girl(k,t,face,loaded);ctx.restore()
-}
 function navigation(host,api){
  const actor=api.actor
  const anchor=typeof host.sidebar==='string'?document.querySelector(host.sidebar):host.sidebar
@@ -1374,7 +1362,7 @@ function navigation(host,api){
  extra.innerHTML='<canvas width=620 height=310></canvas><div id=poses class=gridMenu></div><p id=dirs></p>'
  const ctx=extra.querySelector('canvas').getContext('2d')
  let clip='cart',face='right',load=true
- function choose(id){clip=id;start=performance.now();for(let b of q('poses').children)b.setAttribute('aria-pressed',String(b.textContent===clips[id]));q('dirs').hidden=!['walk','rush','cart','carry'].includes(id)}
+ function choose(id){clip=id;start=performance.now();for(let b of q('poses').children)b.setAttribute('aria-pressed',String(b.textContent===clips[id]));q('dirs').hidden=!['idle','walk','rush','cart','carry'].includes(id)}
  for(const [id,name] of Object.entries(clips))btn(q('poses'),name,()=>choose(id))
  for(const [id,name] of Object.entries({up:'背面',down:'正面',left:'朝左',right:'朝右'}))btn(q('dirs'),name,()=>face=id)
  btn(q('dirs'),'空车 / 满车',()=>load=!load)
@@ -1384,6 +1372,7 @@ function navigation(host,api){
  }
  }
  for(const [id,name] of Object.entries(names))if(!host.player||!['manage','status','analysis'].includes(id))btn(q('menu'),host.player&&id==='orders'?'我的订单':name,()=>show(id))
+ btn(q('menu'),'无人机动作',swiftStage)
  if(host.follow){btn(q('menu'),'跟随角色',()=>host.follow(ID));btn(q('menu'),'跟随无人机',()=>host.follow(ID,'drone'))}
  if(!host.onStep)btn(q('menu'),'推进 30 分钟',()=>{api.step();update()})
  q('env').textContent=host.options?.wallet?'社区钱包已接入':host.options?.storageKey?'本机自动保存 · 试用钱包':'本地试用钱包 · 存档由社区管理'
@@ -1513,15 +1502,15 @@ function analysis(){
  let html=''
  if(tab==='analysis')html=analysis();else if(tab==='orders'){
  let scope=$('scope').selectedIndex,query=$('search').value.trim()
- html=x.orders.filter(j=>(!scope||scope===1&&!j.end||scope===2&&j.end||scope===3&&j.status==='待结算')&&('#'+j.id+' '+who(j.buyer)+j.name+route(j.path)).includes(query)).map(j=>`<section><div class=row><b>#${j.id}　${safe(j.name)}</b> ${safe(j.type)} <strong class=end>${safe(j.status)} · ${j.fee} 币</strong></div>${safe(who(j.buyer))}　/　${safe(route(j.path))}<br>${safe(j.info)}<br>${extras(j)}<small>提交 ${clock(j.created)}　接单 ${clock(j.start)}　截止 ${clock(j.due)}${j.end?'　交付 '+clock(j.end):''}</small><br>${j.paid!=null?'预付 '+j.paid+' 币　':''}${j.refund?'差额 '+j.refund+' 币　':''}${j.progress}%<progress value="${j.progress}" max=100></progress></section>`).join('')
+ html=x.orders.filter(j=>(!scope||scope===1&&!j.end||scope===2&&j.end||scope===3&&j.status==='待结算')&&('#'+j.id+' '+who(j.buyer)+j.name+route(j.path)).includes(query)).map(j=>`<section><div class=row><b>#${j.id}　${safe(j.name)}</b> ${safe(j.type)} <strong class=end>${safe(j.type==='合同'&&j.end&&j.status!=='待结算'&&j.fee>0?j.status+' · 已自动结款':j.status)} · ${j.fee} 币</strong></div>${safe(who(j.buyer))}　/　${safe(route(j.path))}<br>${safe(j.info)}<br>${extras(j)}<small>提交 ${clock(j.created)}　接单 ${clock(j.start)}　截止 ${clock(j.due)}${j.end?'　交付 '+clock(j.end):''}</small><br>${j.paid!=null?'预付 '+j.paid+' 币　':''}${j.refund?'差额 '+j.refund+' 币　':''}${j.progress}%<progress value="${j.progress}" max=100></progress></section>`).join('')
  }else if(tab==='wallet'){
  let r=wallets[+$('wallet').value],list=x.ledger.filter(e=>e.id===r.id)
  const sum=sign=>+list.reduce((v,e)=>v+Math.max(0,sign*e.delta),0).toFixed(2)
  html='<section><b>余额 '+api.amount(r.id)+' 币</b>　收入 +'+sum(1)+'　支出 −'+sum(-1)+'</section>'+list.map(e=>'<section><b>'+(e.delta>0?'+':'')+e.delta+' 币</b>　'+safe(e.note)+'<br><small>'+clock(e.minute)+'　对方 '+safe(who(e.other))+'　余额 '+e.balance+'</small></section>').join('')
  }else{
- html='<section>'+(x.notice?'<small>最近交易提示 · '+safe(x.notice)+'</small><br>':'')+'飞行速度 '+x.speed.toFixed(1)+' km/h · 高耗能 '+(2*x.speed).toFixed(1)+' km/h · 载重 '+x.capacity.toFixed(1)+' kg<br><b>'+safe(s.action)+'</b>　'+safe(s.location)+'<br>连续工作 '+x.work+' 小时 · 本日进餐 '+x.meals+' / 2 · 睡眠 '+x.sleep+' 小时<br>零件 '+s.parts+' · 旧件 '+s.scrap+' · 再生 '+s.recycled+' · '+(x.supply?'补货 '+clock(x.supply):'暂无补货')+'<br>研发 ×'+x.boost+' · 试制 '+x.study+' / 2 · 逾期 '+x.late+' 单</section><div class=grid>'+[['体力',s.energy],['健康',s.health],['情绪',s.mood],['饱腹',x.hunger],['饮水',x.water],['研发经验',s.xp],['机队规模',s.drones.length,5],['性能研发',s.performance]].map(a=>meter(...a)).join('')+'</div>'
+ html='<section>'+(x.notice?'<small>最近交易提示 · '+safe(x.notice)+'</small><br>':'')+'飞行速度 '+x.speed.toFixed(1)+' km/h · 高耗能 '+(2*x.speed).toFixed(1)+' km/h · 载重 '+x.capacity.toFixed(1)+' kg<br><b>'+safe(s.action)+'</b>　'+safe(s.location)+'<br>连续工作 '+x.work+' 小时 · 本日进餐 '+x.meals+' / 2 · 睡眠 '+x.sleep+' 小时<br>零件 '+s.parts+' · 旧件 '+s.scrap+' · 再生 '+s.recycled+' · '+(x.supply?'补货 '+clock(x.supply):'暂无补货')+'<br>研发 ×'+x.boost+' · 试制 '+x.study+' / 2 · 逾期 '+x.late+' 单</section><section><b>小鸟胃 · 饱腹效率 ×'+x.satietyRate+'</b><br>每餐 '+x.mealPortion+' 份 · 饱腹 +'+x.mealSatiety+'（上限 100）<br>今日已吃 '+x.foodToday+' 份 · 两餐共 1.6 份</section><div class=grid>'+[['健康值',s.Health],['体力值',s.Energy],['饱腹值',s.Satiety],['心情值',s.Mood],['饮水',x.water],['研发经验',s.xp],['机队规模',s.drones.length,5],['性能研发',s.performance]].map(a=>meter(...a)).join('')+'</div>'
  html+=x.air.map((d,i)=>'<section><b>无人机 '+(i+1)+'　'+d.status+'</b>　'+d.mode+'　电量 '+Math.round(d.battery)+'%　耐久 '+d.hp+'<br>累计 '+d.km+' km · 签收 '+d.count+' 趟 · 运费 '+d.income+' 币 · 检修 '+d.repairs+' 次<br>载货 '+d.load+' kg · '+(d.eta?'任务 '+(d.order?'#'+d.order:'午餐')+' · '+d.eta+' 分钟后返航完成':'约可飞 '+d.trips+' 趟（按每趟 10 电）')+(d.route?'<br>'+safe(d.cityWeek?'维修铺 → 大城市 → 维修铺':route(d.route))+'　航程 '+d.progress+'%':'')+'</section>').join('')
- html+='<section>居民好感度<br>'+x.people.slice(1).map((n,i)=>safe(n)+' '+x.friend[i+1]).join('　')+'</section><section>近期记录<br>'+x.history.map(a=>safe(a.join(' '))).join('<br>')+'</section>'
+ html+='<section><b>资金 '+s.Money+' 币</b> · 合同累计到账 '+x.contractIncome+' 币（'+x.contractCount+' 单）<br>'+safe(x.contractNote||'')+'</section><section>居民好感度<br>'+x.people.slice(1).map((n,i)=>safe(n)+' '+x.friend[i+1]).join('　')+'</section><section>近期记录<br>'+x.history.map(a=>safe(a.join(' '))).join('<br>')+'</section>'
  }
  if(html!==el.last){$('feed').innerHTML=html||'<section>暂无匹配记录</section>';el.last=html}
  }
@@ -1538,7 +1527,7 @@ function residentPage(host,actor,resident,labels){
  const timer=setInterval(page.refresh,500)
  return ()=>{clearInterval(timer);host.replaceChildren()}
 }
-const pkg=root.BirdMechanic={caption,renderActor,clips,navigation,gear,residentPage,counter,cfg,create,draw,model,mount,wear:W,boxes}
+const pkg=root.BirdMechanic={drawSwift,airClips,swiftStage,dockPose,caption,renderActor,clips,navigation,gear,residentPage,counter,cfg,create,draw,model,mount,wear:W,boxes}
 function connect(host){if(host)mount(host)}
 if(root.addEventListener)root.addEventListener('halfsky:host',e=>connect(e.detail))
 const manual=root.document?.currentScript?.hasAttribute('data-manual')

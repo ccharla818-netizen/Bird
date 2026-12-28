@@ -16,7 +16,13 @@
     "health": 100,
     "mood": 80,
     "parts": 30,
-    "drones": 1
+    "drones": 1,
+    "Health": 100,
+    "Energy": 100,
+    "Satiety": 50,
+    "Mood": 80,
+    "Money": 100,
+    "Affinity": 30
   },
   "schema": "bird.character/1",
   "actions": {
@@ -46,7 +52,8 @@
     "stop": "受惊拦停",
     "yieldWay": "让行改道",
     "decline": "拒绝委托",
-    "treat": "接受治疗"
+    "treat": "接受治疗",
+    "idle": "待机"
   },
   "locations": [
     "维修铺",
@@ -63,6 +70,41 @@
     "城郊住宅"
   ],
   "state": {
+    "Health": 100,
+    "Energy": 100,
+    "Satiety": 50,
+    "Mood": 80,
+    "Money": 100,
+    "Affinity": {
+      "早餐店老板": 30,
+      "牧师": 30,
+      "疗愈师": 30,
+      "发明家奶奶": 30,
+      "规划师": 30,
+      "特殊访客": 30,
+      "执法者": 30,
+      "音乐剧演员": 30,
+      "小偷": 30,
+      "杂货铺老板": 30
+    },
+    "mealPortion": 0.8,
+    "satietyRate": 1.25,
+    "foodToday": 0,
+    "mealSatiety": 24,
+    "satiety": 50,
+    "affinity": [
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30
+    ],
     "id": "halfsky.mechanic",
     "minute": 600,
     "location": "维修铺",

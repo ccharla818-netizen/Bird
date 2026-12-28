@@ -1,0 +1,39 @@
+{
+  "width": 128,
+  "height": 76,
+  "anchor": [
+    64,
+    33
+  ],
+  "rows": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "columns": 16,
+  "fps": 8,
+  "airClips": {
+    "rest": "停坪待命",
+    "sleep": "收臂休眠",
+    "charge": "接电充能",
+    "scan": "飞前自检",
+    "spin": "旋翼启动",
+    "rise": "离坪起飞",
+    "fly": "空载巡航",
+    "turn": "转向侧倾",
+    "hover": "定点悬停",
+    "pick": "降索取货",
+    "lock": "收索锁货",
+    "carry": "载货巡航",
+    "dash": "加速配送",
+    "drop": "降索卸货",
+    "sign": "确认签收",
+    "return": "空载返航",
+    "land": "对位降落",
+    "fold": "停桨收臂",
+    "low": "低电提示",
+    "fault": "故障停飞",
+    "fix": "开盖检修"
+  }
+}

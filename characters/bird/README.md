@@ -85,3 +85,22 @@ const order = service.submit({
 每周日结束时，按当周小发明完工数的 2/3 向下取整备货，每件 10 币。自有无人机从维修铺送至城外交货点，整批签收后结算，返航前不能接单。每件按 0.5 kg、单程 3 km 计，超载分趟，急单优先。机队忙、缺电或需检修时排队等待。例：本周完成 10 件，送出 6 件，到账 60 币，余下 4 件留存，不并入下周基数。
 
 service.sales() 返回当周产量、预计销量与收入、库存及上周结算。report().exports 只统计已收款项。社区钱包需为「大城市」提供采购余额，拒付时锁定对应成品，后续沿用原周次交易编号重试。旧存档自更新后开始统计，不根据研发经验补算。
+
+## 合同自动结款和社区属性
+
+完整地图 demo.html 使用原有每周 20 kg 试跑批次，合同运费 9 币。独立库存示例 index.html 使用每周 10 本书，合同运费 4 币。
+
+合场时在 host.options 指定签约账户和已经授权的真实进货计划。每周一 10:00 起检查，余额或库存不足时周一内自动重试。整批签收成功后从托管转入维修师账户。钱包暂时拒付时显示待结算，后续时间推进自动重试。请保留钱包交易编号去重和库存快照校验。
+
+```js
+host.options.grocer = 'shop'
+host.options.weeklyOrder = week => ordersByWeek[week] ?? null
+// 第 1 周清单示例 {name:'书籍', qty:10, kg:5}
+// 返回 null 表示本周无进货。未提供计划时仍可通过 service.submit 提交真实合同单。
+```
+
+actor.state() 与 actor.service.inspect() 同时提供 Health、Energy、Satiety、Mood、Money、Affinity。前四项满值 100，资金非负，好感度为按居民名称记录的 0–100 数值表，每人初始 30。旧字段保留。contractIncome 和 contractCount 表示累计已收合同款和已结单数，均在 service.inspect() 中读取。
+
+### 小鸟胃
+
+普通餐和高级餐每次使用 0.8 标准份，恢复 24 点饱腹。商家接口 offer(item, buyer, portions) 收到实际份量，price 为这次的总报价。成交时 done(portions) 可据此扣库存。其他商品份量传 1。角色状态的 foodToday 只统计实际吃下的份量，每天 09:00 随进餐次数重置。

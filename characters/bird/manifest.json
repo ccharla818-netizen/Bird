@@ -16,6 +16,12 @@
     "health": 100,
     "mood": 80,
     "parts": 30,
-    "drones": 1
+    "drones": 1,
+    "Health": 100,
+    "Energy": 100,
+    "Satiety": 50,
+    "Mood": 80,
+    "Money": 100,
+    "Affinity": 30
   }
 }

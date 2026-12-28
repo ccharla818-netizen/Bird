@@ -7,8 +7,8 @@ section,aside{background:white;border:1px solid #d5e3df;border-radius:20px;paddi
 <main><section><button id=reset>重置试跑</button><small>潮阶港　 /　独立试跑　 1.7</small><h1>好鸟物流·维修</h1>
 <canvas width=840 height=396></canvas><p id=status></p><div id=route></div>
 <nav><button id=pause>暂停</button><button id=step>推进 30 分钟</button><button id=day>推进一天</button><button id=week>推进至周结</button><button id=rain>切换阴雨</button></nav>
-<p id=exportLine></p><hr><b>试一笔周一进货</b><p>在「居民下单」选择杂货铺账户和合同，输入书籍 10 本。旧码头取货，杂货铺签收，5 kg 合同运费 4 币。也可以用试用居民送修电子秤。</p>
-<nav><button id=contract>填写周配单</button><button id=use>使用电子秤 20 次</button><button id=stats>查看经营统计</button></nav>
+<p id=exportLine></p><hr><b>周一自动进货</b><p>周一 10:00 自动委托配送 10 本书，共 5 kg。杂货铺预付 4 币，旧码头取货，整批签收后自动到账。库存不足时暂停。</p>
+<nav><button id=contract>查看周配订单</button><button id=use>使用电子秤 20 次</button><button id=stats>查看经营统计</button></nav>
 </section><aside><b>社区服务</b><div id=services></div><hr><b>可用库存</b><p id=stock></p><small>库存按货主和地点区分。未发货的预留数量已扣除。测试账户各有 100 币，存档保存在本机浏览器。</small></aside></main>
 <script>
 const ctx=document.querySelector('canvas').getContext('2d'),$=id=>document.getElementById(id)
@@ -16,7 +16,7 @@ let next,actor,paused=false,rain=false
 const key='bird-1.5-solo',stock=[['tester','书籍',12,.5],['tester','椅子',4,5],['tester','电子秤',2,.5],['grocer','书籍',60,.5],['grocer','货架',3,12],['tester','外卖',6,1]].map(([owner,name,qty,weightKg])=>({owner,name,qty,weightKg,place:name==='外卖'?1:9}))
 window.HalfSkyHost={sidebar:document.getElementById('services'),
  characters:[{id:'tester',name:'试用居民',equipment:[{id:'scale',name:'电子秤',durability:65,weightKg:.5}]},{id:'grocer',name:'杂货铺账户',friendIndex:10}],
- stock,options:{minute:600,storageKey:key,autoRepair:['tester'],grocer:'grocer',nearby:()=>10,offer(item){const price={普通餐:6,高级餐:20,书籍:4,音乐节目:2,饮料:2,治疗:4}[item];return price&&{seller:'测试商户',price}}},
+ stock,options:{minute:600,storageKey:key,autoRepair:['tester'],grocer:'grocer',weeklyOrder:{name:'书籍',kg:5,qty:10},nearby:()=>10,offer(item){const price={普通餐:6,高级餐:20,书籍:4,音乐节目:2,饮料:2,治疗:4}[item];return price&&{seller:'测试商户',price}}},
  onStep(fn){next=fn},update(s){actor=s}
 }
 </script><script src="./bird.js"></script><script>
@@ -29,7 +29,7 @@ function redraw(){
  $('stock').textContent=stock.map(v=>(v.owner==='tester'?'居民':'杂货铺')+' / '+names[v.place]+'　'+v.name+' × '+v.qty).join('\n')
  try{localStorage.setItem(key,api.save())}catch{}
 }
-$('contract').onclick=()=>{instance.panel.show('new');let q=id=>dom.getElementById(id);q('buyer').selectedIndex=1;q('kind').value='合同';q('kind').onchange();q('item').value='书籍';q('qty').value=10;q('item').dispatchEvent(new Event('input',{bubbles:true}))}
+$('contract').onclick=()=>instance.panel.show('orders')
 $('use').onclick=()=>{const e=BirdMechanic.gear.all.get('tester:scale');$('route').textContent=e.use(20)?'电子秤耐久 '+e.d+'，下一轮检查自动送修': '设备送修中或剩余耐久不足'}
 $('stats').onclick=()=>instance.panel.show('analysis')
 $('reset').onclick=()=>{if(confirm('清空本机试跑记录？')){localStorage.removeItem(key);location.reload()}}

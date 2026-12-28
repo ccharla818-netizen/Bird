@@ -5,9 +5,9 @@
 #studio{position:absolute;inset:0;pointer-events:auto;z-index:20;color:#15414b;text-align:center}#studio>div{position:absolute;top:2%;left:0;right:0;font-size:13px}#stageTitle{font-weight:bold;font-size:23px;letter-spacing:2px}#studio footer{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);background:#fff9e9eb;border-radius:15px;padding:5px 12px;display:flex;align-items:center;gap:9px;white-space:nowrap}#studio input{width:min(18vw,170px);accent-color:#1363af}.studying #hud,.studying nav,.studying #note,.studying #tip{display:none!important}#movesPanel{margin-top:9px;padding:9px 11px;border:1px solid #c2cebb;background:#edf0de;border-radius:12px}#movesPanel summary{cursor:pointer;font-weight:bold}#clipList{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:6px 0}#clipList button{font-size:13px;margin:0;padding:5px 2px}#clipList .chosen,#returnTown{color:white;background:#19655f}#liveClip{font-size:12px;color:#155baa}body:has(.studying) aside>:not(#movesPanel):not(h1):not(small){display:none}body:has(.studying) aside>small:not(:first-child){display:none}body:has(.studying) #movesPanel{display:block}#movesPanel summary::marker{color:#23888a}
 @media(max-width:800px){body:has(.studying) article{height:52dvh}body:has(.studying) aside{padding:6px}body:has(.studying) aside>h1,body:has(.studying) aside>small{display:none}#clipList{grid-template-columns:repeat(3,1fr)}}
 aside{background:#fffbf1}#mechanic{background:#e6f2ff}#mechanic button{margin:2px 0}#mechanic button.track{color:white}nav button{box-shadow:0 2px 0 #23545644;font-weight:600}.studying #hud,.studying nav,.studying #note,.studying #tip{display:none!important}#stageTitle{font-size:26px}#studio footer{width:max-content}input[type=range]{vertical-align:middle}#movesPanel{margin-top:10px}#view{isolation:isolate}</style>
-<main><article id=view><div id=hud></div><nav>
+<main><article id=view><section id="indoors" hidden><header><div id="roomTabs"></div><button onclick="rooms.exit()">返回地图 ×</button></header><div id="roomStage"><canvas id="insideArt" width="340" height="202"></canvas></div><footer><div id="roomInfo"></div><div id="roomUse"></div></footer></section><div id=hud></div><nav>
 <button onclick="homeView()">全景</button><button onclick="locateM()">跟随她</button><button onclick="zoom=Math.min(7,zoom*1.18)">＋</button><button onclick="zoom=Math.max(.5,zoom/1.18)">−</button>
-<button onclick="tags=!tags">身份</button><button onclick="paused=!paused;this.textContent=paused?'继续':'暂停'">暂停</button><button onclick="speed=speed===1?3:speed===3?8:1;this.textContent=speed+'×'">1×</button><button onclick="toggleEdit()" id=edit>搬迁模式</button></nav><div id=tip></div><div id=note><span id=msg>拖动画面平移 · 滚轮缩放 · 点居民查看 · 点楼梯平移</span></div><section id=studio hidden><div><span id=stageTitle></span><br>动作预览　·　港口时间已冻结</div><footer><span id="angles"><button onclick="viewDir=&quot;up&quot;">↑ 背</button><button onclick="viewDir=&quot;down&quot;">↓ 正</button><button onclick="viewDir=&quot;left&quot;">←</button><button onclick="viewDir=&quot;right&quot;">→</button><button id="emptyCart" onclick="viewLoaded=!viewLoaded;this.textContent=viewLoaded?&quot;看空车&quot;:&quot;看满车&quot;">看空车</button></span>大小<input aria-label="特写大小" id=viewpoint type=range min=.55 max=1.3 step=.01><button id=returnTown>返回港口</button></footer></section></article>
+<button onclick="rooms.start(0)">住宅</button><button onclick="rooms.start(2)">维修店</button><button id="roomFollow" onclick="locateM();rooms.live=true;msg('跟随维修师 · 到家或到店后自动进入室内，Esc 退出')">跟随进屋</button><button onclick="tags=!tags">身份</button><button onclick="paused=!paused;this.textContent=paused?'继续':'暂停'">暂停</button><button onclick="speed=speed===1?3:speed===3?8:1;this.textContent=speed+'×'">1×</button><button onclick="toggleEdit()" id=edit>搬迁模式</button></nav><div id=tip></div><div id=note><span id=msg>拖动画面平移 · 滚轮缩放 · 点居民查看 · 点楼梯平移</span></div><section id=studio hidden><div><span id=stageTitle></span><br>动作预览　·　港口时间已冻结</div><footer><span id="angles"><button onclick="viewDir=&quot;up&quot;">↑ 背</button><button onclick="viewDir=&quot;down&quot;">↓ 正</button><button onclick="viewDir=&quot;left&quot;">←</button><button onclick="viewDir=&quot;right&quot;">→</button><button id="emptyCart" onclick="viewLoaded=!viewLoaded;this.textContent=viewLoaded?&quot;看空车&quot;:&quot;看满车&quot;">看空车</button></span>大小<input aria-label="特写大小" id=viewpoint type=range min=.55 max=1.3 step=.01><button id=returnTown>返回港口</button></footer></section></article>
 <style>
 #feed7{background:#fffcf4;color:#173f47;width:min(970px,92vw);padding:24px;border:0;border-radius:19px;box-shadow:0 20px 80px #1236;font:15px/1.6 system-ui}
 #feed7::backdrop{background:#11384280}
@@ -51,7 +51,7 @@ aside>small:first-of-type,aside>h1,aside>h1+small{display:none}
 <p id=answer>试试送货架，跟随她去旧码头取货，再送到杂货铺。</p></section>
 <button id=open7>个人事件总览 <span><span id=count7>0</span> 条　↗</span></button><div id=latest7></div>
 </div>
-<small>过日子　 /　 海岸聚落　 /　 2D</small><h1>潮阶港</h1><small>港湾田野　·　半山民居　·　山顶工坊</small><details id=movesPanel><summary>动作预览 · 27　<span id=liveClip></span></summary><div id=clipList></div><small>点动作看特写，滑杆调节大小。Esc 返回。</small></details><section id=mechanic><h3>机械维修师 <span id=clockM></span></h3><button onclick="$('movesPanel').open=true;previewMotion('cart')" style="width:100%;background:#ffe0a0">▶ 动作特写 · 推车 / 观鸟 / 维修</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0"><button class=track onclick="panel('new')">居民下单</button><button onclick="panel('orders')">全部订单</button><button onclick="panel('status')">数值与进度</button><button onclick="panel('wallet')">收支明细</button></div><div id=pilotStatus></div><div id=inventory></div><div id=airStatus></div><button class=track onclick="locateM()">跟随她</button> <button onclick="locateM(true)">跟随无人机</button> <button onclick="homeView()">全景</button><div id=tickets></div><div id=receipt></div><div id=examples hidden><select id=fromStop></select><select id=toStop></select></div><button onclick="issue('old')">换零件</button> <button onclick="issue('lab')">做发明</button></section>
+<small>过日子　 /　 海岸聚落　 /　 2D</small><h1>潮阶港</h1><small>港湾田野　·　半山民居　·　山顶工坊</small><details id=movesPanel><summary>动作预览 · 28　<span id=liveClip></span></summary><div id=clipList></div><small>点动作看特写，滑杆调节大小。Esc 返回。</small></details><section id=mechanic><h3>机械维修师 <span id=clockM></span></h3><button onclick="$('movesPanel').open=true;previewMotion('cart')" style="width:100%;background:#ffe0a0">▶ 动作特写 · 推车 / 观鸟 / 维修</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0"><button class=track onclick="panel('new')">居民下单</button><button onclick="panel('orders')">全部订单</button><button onclick="panel('status')">数值与进度</button><button onclick="panel('wallet')">收支明细</button></div><div id=pilotStatus></div><div id=mealStatus></div><div id=inventory></div><div id=airStatus></div><button style="width:100%;background:#bee9f0" onclick="BirdMechanic.swiftStage()">▶ 鸟形无人机 · 四向动作</button><button class=track onclick="locateM()">跟随她</button> <button onclick="locateM(true)">跟随无人机</button> <button onclick="homeView()">全景</button><div id=tickets></div><div id=receipt></div><div id=examples hidden><select id=fromStop></select><select id=toStop></select></div><button onclick="issue('old')">换零件</button> <button onclick="issue('lab')">做发明</button></section>
 
 <button onclick="rainSolo=!rainSolo;mech.event(rainSolo?'雨天':'晴天');this.textContent=rainSolo?'切换晴天':'切换阴雨'">切换阴雨</button> <button onclick="if(confirm('重置本次试跑？'))location.reload()">重新开始</button>
 <details><summary>地图设置</summary>
@@ -91,7 +91,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(root){
 'use strict'
 if(root.BirdMechanic)return
-const ID='halfsky.mechanic',cfg={id:ID,version:'1.7.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1}}
+const ID='halfsky.mechanic',cfg={id:ID,version:'1.7.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1,Health:100,Energy:100,Satiety:50,Mood:80,Money:100,Affinity:30}}
 const priv={};
 (function(root){
   const presets={烤箱:[2,'次'],灶具:[1,'次'],农业机械:[4,'次'],医疗设备:[2,'次'],对讲机:[3,'天'],音响:[5,'场'],冰柜:[4,'天'],家电:[1,'天'],规划设备:[2,'天']}
@@ -139,7 +139,7 @@ for(let s of [-1,1]){
  for(let i=0;i<3;i++)box(s*(5.8+i*.9),15.1+i*1.15,-.1,2.3,1.7,2.8,i===0?gold:cream)
  box(s*2.6,20,.7,4,2.6,9,gold);box(s*2.6,20,5.4,3,1.8,.6,dark);box(s*2.95,20.3,5.77,1.15,.7,.15,silver)
 }
-function create(opts={}){if(opts.wallet)opts={...opts,samples:false,weekly:false}
+function create(opts={}){if(opts.wallet)opts={...opts,samples:false}
  const TownWear=W,render=()=>{}
 const cap=x=>Math.min(100,Math.max(0,x)),rnd=n=>Math.abs(Math.sin(n*1267.1)*8173)%1
 // 地点、居民、角色交集
@@ -183,9 +183,23 @@ function record(j,items){
  j.items=items.map(i=>({...i}));j.weight=j.mass=total(items);j.loads=plan(items);j.trips=0;j.air=0;j.ground=0
 }
 function weekly(){
- if(!S.weekly||!S.items.length||S.weekDay>day())return
- let j=order('每周进货','合同',null,S.items)
- S.weekDay=day()+7;S.weekID=j.id
+ if(!opts.grocer||(!opts.weeklyOrder&&!opts.weekly)||day()%7!==1||tick()<20||weeks.has(week())||S.autoWeek===week())return
+ const buyer=opts.grocer
+ try{
+  const input=typeof opts.weeklyOrder==='function'?opts.weeklyOrder(week()+1):opts.weeklyOrder
+  if(input===null||input===false){S.autoWeek=week();S.contractNote='本周不进货 · 不收费';return}
+  if(!input&&(opts.wallet||opts.stock))return
+  const o={...(input||{name:'每周进货',kg:total(S.items)}),buyer,recipient:buyer,owner:10,kind:'合同',from:9,to:10,requestId:'auto-contract-'+week()}
+  const id=submit(o),j=S.q.find(v=>v.id===id)
+  S.autoWeek=week()
+  if(!j)return
+  if(!input)record(j,S.items)
+  S.contractNote='合同 #'+id+' · 已托管 '+j.paid+' 币，整批签收自动结款'
+  log(S.contractNote)
+ }catch(e){
+  const note='周一进货待处理 · '+e.message
+  if(S.contractNote!==note){S.contractNote=note;log(note)}
+ }
 }
 function validWeight(el){return el.value!==''&&el.checkValidity()}
 
@@ -221,7 +235,7 @@ function recycle(){
  return count
 }
 function init(){S={scrap:0,recycled:0,birds:0,workN:0,indoor:0,thirst:0,breakUntil:0,doctor:0,owed:0,claims:0,rain:false,gear:Object.keys(TownWear.presets).map((name,i)=>TownWear.attach('demo'+i,[1,1,2,3,7,8,10,10,5][i],name)),mode:'auto',burst:0,n:opts.minute===undefined?18:Math.max(0,Math.floor(opts.minute/30)),e:100,h:100,m:80,b:50,w:50,p:30,k:Infinity,x:0,perf:0,bots:[bot()],friend:people.map(()=>30),loc:0,old:0,a:'起床 · 准备出门',q:[],todo:[],supply:0,lock:0,lost:0,log:[],fixed:0,sent:0,money:100,weekly:!!opts.weekly,weekDay:1,weekEarn:0,weekCount:0,items:opts.live?[...packed(8,false,true),...packed(12,true)]:packed(20,false,true),meals:0,costs:{meal:0,drink:0,book:0,show:0,clinic:0},earn:0,repIncome:0,partsSpent:0,spent:0,late:0,id:0,sleep:0,lastSleep:0,lunch:0,dinner:0,book:false,study:0,drink:false,history:[],auto:!!opts.samples,buy:true};dt=sel=0;daily();render()}
-function daily(){weekly();if(!S.auto)return
+function daily(){if(!S.auto)return
 let i=day()-1;order(['寄送杂货','配送图纸','配送早餐'][i%3],'正常单');order(Object.keys(repair)[i%5],'正常单');if(i%3===0)order('调试音箱','缓单')}
 function order(c,type,r,items,path){if(orders[c])path=endpoints(c,path)
 let t=tick(),urgent=c==='外卖'||type==='急单',start=urgent||open(t)?S.n:S.n-t+(t<20?20:68)
@@ -264,10 +278,10 @@ if(j.cargo)handover(j,j.loss||(j.stop?'退回':'已签收'),j.loss||places[j.pat
 if(j.stop)bucket().failed++;else{bucket().done++;if(late)bucket().late++}
 if(j.fix&&!j.stop){let key=j.deviceName||j.c;if(!seenTools.has(key)){seenTools.add(key);xp(2);log('首次拆解 '+key+' · 经验 +2')}salvage(j.fix.parts);xp(({1:1,2:2,4:3})[j.fix.parts]);if(j.device){let item=S.gear.find(x=>x.id===j.device);if(item)item.d=j.fix.after}}
 
-release(j,end);settleRecord(j,end,late);S.earn+=j.price;if(late)S.late++;if(j.type==='合同'){S.weekEarn+=j.price;S.weekCount++};if(j.fix)S.repIncome+=j.price;for(let k of ["earn","money","repIncome","weekEarn"])S[k]=cash(S[k])
+release(j,end);settleRecord(j,end,late);if(late)S.late++
 let id=j.owner??j.path?.[1]??orders[j.c]?.[1]??repair[j.c][0];if(id>0&&id<people.length)S.friend[id]=cap(S.friend[id]+aff)
 if(!j.stop){if(orders[j.c])S.sent++;else S.fixed++}
-let a='#'+j.id+' '+j.c+(j.path?' '+places[j.path[0]]+'→'+places[j.path[1]]:'')+' · '+(j.stop&&!j.loss?j.stop:j.loss?j.loss+'赔 ¥'+j.value:late?'逾期 '+(end-j.due*30)+' 分':j.defer?'延期九折':'准时')+' · 好感 '+(aff>0?'+':'')+aff+' +¥'+j.price+' · '+(j.weight?j.weight+'kg · 空运 '+j.air+' 趟 / 亲送 '+j.ground+' 趟':j.method)
+let a='#'+j.id+' '+j.c+(j.path?' '+places[j.path[0]]+'→'+places[j.path[1]]:'')+' · '+(j.stop&&!j.loss?j.stop:j.loss?j.loss+'赔 ¥'+j.value:late?'逾期 '+(end-j.due*30)+' 分':j.defer?'延期九折':'准时')+' · 好感 '+(aff>0?'+':'')+aff+(dues.has(j.id)?' 待结算 ¥':' +¥')+j.price+' · '+(j.weight?j.weight+'kg · 空运 '+j.air+' 趟 / 亲送 '+j.ground+' 趟':j.method)
 S.history.unshift(hm(end)+' '+a);S.log.unshift([1+Math.floor(end/1440),hm(end).split(" ")[1],a])}
 function delivered(j){if(j.cargo?.expires&&j.cargo.expires<=(j.at??(S.n+1)*30)){stopOrder(j.id,"过期",true);return}if(j.loads.length){delete j.at;j.state='分批待送'}else finish(j)}
 const hm=min=>stamp(Math.floor(min/30)).slice(0,-2)+String(min%60).padStart(2,'0')
@@ -332,7 +346,7 @@ let flown=0;function fleet(until=30){
  bucket().busy++;f.age++
  if(f.cityWeek){cityMinute(d,f,min);continue}
  if(!f.aborted&&!f.self&&f.age===f.a+4)handover(f.j,'运输中','无人机 '+(1+S.bots.indexOf(d)))
- if(!f.aborted&&f.age===f.sign){if(f.self){S.lunch=2;log('午饭已送到，免配送费')}else{f.j.at=min+1;delivered(f.j);bucket().air++;d.count=(d.count||0)+1;d.income=cash((d.income||0)+f.j.price)}}
+ if(!f.aborted&&f.age===f.sign){if(f.self){S.lunch=2;log('午饭已送到，免配送费')}else{f.j.at=min+1;if(!f.j.loads.length)f.j.finalDrone=S.bots.indexOf(d);delivered(f.j);bucket().air++;d.count=(d.count||0)+1}}
  if(f.age>=f.t){d.km=(d.km||0)+f.L/1000;d.f=null}
  }else if(d.d>=30&&S.service?.d!==d&&!(d.readyAt>min)){let z=Math.min(20/30,100-d.b,S.k*10);d.b=Math.min(100,d.b+z);S.k=Math.max(0,S.k-z/10)}
  }}
@@ -413,11 +427,19 @@ if(S.perf<100){xp(v);if(S.x>=100)log('研发已满 · 等待补充零件')}
 else v=0
 S.m+=5;log('小发明完成 · 经验 +'+v)}
 function rest(a){S.a=a;S.e+=4;S.m+=2;if(/看云|观鸟/.test(a)){S.loc=6;S.m+=2;if(++S.birds===2){S.inspired=true;log('观察飞鸟满 1 小时 · 下一次发明 +2 经验')}}}
+// 小鸟胃：以普通居民的一份餐为单位，商家对实际份量报价。
+const mealPortion=0.8, satietyRate=1/mealPortion
+function mealStats(){
+ return {mealPortion,satietyRate,foodToday:S.foodToday??S.meals,mealSatiety:24*satietyRate*mealPortion}
+}
 function mealTier(){return S.money>200?'餐馆 · >18 币':S.money>=80?'日常 · 5–18 币':'节省 · 两天一餐'}
 function canEat(){return S.money>=80||(S.lastMeal==null||S.n-S.lastMeal>=96)}
 function eat(){
  if(!S.takeout&&!canEat()){S.a='喝水充饥';S.w+=32;return}
- const tier=mealTier();if(!S.takeout&&!buy(S.money>200?'高级餐':'普通餐')){S.a='未购餐 · 喝水';S.w+=32;return}S.takeout=false;S.lastMeal=S.n;S.meals++;S.b+=24;S.e+=15;S.a+=' · '+tier;log('已用餐')
+ const tier=mealTier();if(!S.takeout&&!buy(S.money>200?'高级餐':'普通餐')){S.a='未购餐 · 喝水';S.w+=32;return}S.takeout=false;S.lastMeal=S.n;const before=S.b
+ S.foodToday=cash((S.foodToday??S.meals)+mealPortion)
+ S.meals++;S.b=cap(S.b+mealStats().mealSatiety);S.e+=15
+ S.a+=' · '+tier;log('小鸟胃 · 吃了 '+mealPortion+' 份，饱腹 +'+(S.b-before)+'，今日共 '+S.foodToday+' 份')
 }
 function music(){if(S.money<80||!buy('音乐节目'))return rest('安静休息');S.a='听音乐剧演员的节目';S.e+=4;S.m+=6}
 function meet(){if(S.meetDay!==dayForNight()){S.meetDay=dayForNight();xp(2);log('与发明家交流 · 经验 +2')}}
@@ -483,7 +505,7 @@ if(c==='看云'||c==='观鸟'||S.m<30)return rest('看云休息')
 if(c&&c!=='小发明'){S.a=pretty(c);log(S.a);return}
 if(c&&S.e>=50&&S.x<100&&S.p&&S.k>=1)return study()
 if(c)S.todo.unshift(c)
-if(!S.rain&&(t===35||S.m<60&&tick()%2===0))return rest('看云观鸟');return rest(t===20?'开店巡检':t===43?'清点工具、关店':'店门口发呆')}
+if(!S.rain&&(t===35||S.m<60&&tick()%2===0))return rest('看云观鸟');return rest(t===20?'开店巡检':t===43?'清点工具、关店':S.loc===0?'坐着发呆':'发呆')}
 if(S.dinner<4){
 if(S.dinner===0){S.loc=1;S.takeout=canEat()&&buy(S.money>200?'高级餐':'普通餐');S.a=S.takeout?'下班 · 早餐店打包晚餐':'下班 · 准备喝水充饥'}
 if(S.dinner===1){S.loc=10;S.a='逛杂货铺';let found=dayForNight()%2===1;S.readTonight=false;S.book=opts.collectBook?opts.collectBook():found&&S.buy&&S.money>=40&&buy('书籍');found=S.book||found;if(S.book)S.m=cap(S.m+5);if(S.book)S.a+=' · 买到书';log(found?(S.book?'买到机械书，今晚经验翻倍':'发现书籍，未购买'):'今晚没有新书')}
@@ -519,7 +541,7 @@ function endDay(){
  S.birds=0;S.woken=false
  for(let item of S.gear)wearItem(item,'天',1)
 }
-function next(){shopApi.retry();monitor();let partStart=S.p;bucket().available+=30*S.bots.length;S.money=amount(ID);S.log.length=Math.min(100,S.log.length);S.history.length=Math.min(50,S.history.length);
+function next(){shopApi.retry();weekly();monitor();let partStart=S.p;bucket().available+=30*S.bots.length;S.money=amount(ID);S.log.length=Math.min(100,S.log.length);S.history.length=Math.min(50,S.history.length);
 S.old=S.loc;S.b=cap(S.b-1);S.w=cap(S.w-2);S.dispatched=false;S.work=false;S.ind=false;let halted=emergency();S.blocked=halted||S.lock>0
 let before=S.q.filter(j=>j.state!=='在途'&&j.type==='急单'&&orders[j.c]).length
 if(!halted){if(S.q.some(j=>j.type==='急单'&&j.state!=='在途')&&S.a==='睡眠'&&night(tick()))S.m=cap(S.m-8);assign(S.n*30)
@@ -537,7 +559,7 @@ bucket().parts+=Math.max(0,partStart-S.p);if(S.work||S.dispatched)bucket().work+
 if(S.n%336===0)closeSalesWeek()
 if(tick()===18){endDay()
 S.lastSleep=S.sleep;S.a=S.h<30?healthState():'起床 · 新的一天';log('09:00 起床 · 实睡 '+S.sleep/2+' 小时，恢复额度 '+Math.round(S.sleep*25/3))
-S.sleep=S.lunch=S.dinner=0;S.drink=false;S.book=false;S.k=Infinity;S.meals=0
+S.sleep=S.lunch=S.dinner=0;S.drink=false;S.book=false;S.k=Infinity;S.meals=0;S.foodToday=0
 if(S.supply&&S.supply<=S.n){S.supply=0;S.p+=20;log('大城市发货抵达 · 零件 +20');assemble();for(let j of S.q)if(j.state==='缺件')j.state=''}
 daily()}
 if(!S.skip)render()}
@@ -546,7 +568,7 @@ function wearItem(it,unit,n){
  Object.assign(it,TownWear.wear(it,unit,n))
 }
  const closed=[],journal=[],accounts=new Map([['托管',0],['系统',1000000],['大城市',1000000]]),requests=new Map()
-for(const [name,balance] of Object.entries(opts.initialBalances||{}))accounts.set(name,balance);const balances=opts.wallet
+for(const [name,balance] of Object.entries(opts.initialBalances||{})){if(!Number.isFinite(balance)||balance<0)throw Error("账户初始资金必须为非负数");accounts.set(name,balance)}const balances=opts.wallet
 const amount=id=>balances?balances.balance(id):id===ID?S.money:accounts.get(id)??100
 const receipts=new Map()
 let serial=0
@@ -571,9 +593,10 @@ function pay(rows,note,key=session+'-'+(++serial),minute=S.n*30){
 function transfer(from,to,n,note,key){return pay([[from,to,n]],note,key)}
 function buy(item){
  try{
- const offer=opts.offer?.(item,ID)
+ const portions=['普通餐','高级餐'].includes(item)?mealPortion:1
+ const offer=opts.offer?.(item,ID,portions)
  if(offer&&['音乐节目','书籍','饮料'].includes(item)&&amount(ID)-offer.price<5)throw Error('保留 5 币采购金');if(!offer)throw Error('暂无报价')
- transfer(ID,offer.seller,offer.price,item);offer.done?.();return true
+ transfer(ID,offer.seller,offer.price,portions===1?item:item+' · '+portions+' 份');offer.done?.(portions);return true
  }catch(e){S.notice=item+' · '+e.message;log(S.notice);return false}
 }
 const dues=new Map()
@@ -585,8 +608,19 @@ function release(j,end){
  if(refund>0&&!j.refunded)rows.push(['托管',j.buyer,refund])
  if(j.loss&&j.value)rows.push([ID,j.buyer||'系统',j.value])
  try{if(rows.length)pay(rows,'#'+j.id+' '+(j.deviceName||j.c)+' 交付结算',session+'-settle-'+j.id,end);dues.delete(j.id)}
- catch(e){dues.set(j.id,{j,end});S.notice='订单 #'+j.id+' 待结算 · '+e.message;log(S.notice);return}
- if(j.stop)return;try{opts.onSettle?.({buyer:j.buyer,path:j.path,order:j.id,fee:j.price,asset:j.device,scrap:j.fix?.parts||0,after:j.fix?.after,late:end>j.due*30,minute:end})}catch(e){log('交付回执异常 · '+e.message)}
+ catch(e){dues.set(j.id,{j,end});if(j.type==='合同')S.contractNote='合同 #'+j.id+' · 待结算，自动重试';S.notice='订单 #'+j.id+' 待结算 · '+e.message;log(S.notice);return}
+ if(S.notice?.startsWith('订单 #'+j.id+' 待结算'))S.notice=''
+ if(j.stop){if(j.type==='合同')S.contractNote='合同 #'+j.id+' · '+j.stop+'，已退回运费';return}
+ if(!j.credited){
+  j.credited=true;S.earn=cash(S.earn+j.price)
+  if(j.type==='合同'){
+   S.weekEarn=cash(S.weekEarn+j.price);S.weekCount++
+   S.contractNote='合同 #'+j.id+' · 已自动结款 +'+j.price+' 币';log(S.contractNote)
+  }
+  if(j.fix)S.repIncome=cash(S.repIncome+j.price)
+  const drone=S.bots[j.finalDrone];if(drone)drone.income=cash((drone.income||0)+j.price)
+ }
+ try{opts.onSettle?.({buyer:j.buyer,path:j.path,order:j.id,fee:j.price,asset:j.device,scrap:j.fix?.parts||0,after:j.fix?.after,late:end>j.due*30,minute:end})}catch(e){log('交付回执异常 · '+e.message)}
 }
 function quote(o){
  if(!o||typeof o.buyer!=='string'||!o.buyer.trim()||[ID,'托管','系统','大城市'].includes(o.buyer)||!o.name?.trim()||o.name.length>60)throw Error('请填写委托人和物品名称')
@@ -608,7 +642,7 @@ function submit(o){
  if(fix&&o.asset&&gear.all.has(o.asset)){const e=gear.all.get(o.asset);if(e.locked||e.owner!==o.buyer||e.d!==o.d)throw Error('设备归属或耐久已变化')}if(fix&&opts.asset){let asset=opts.asset(o.buyer,o.asset);if(!asset||asset.d!==o.d)throw Error('请核实设备归属和最新耐久')}
  if(fix&&o.asset&&gear.all.has(o.asset)&&gear.all.get(o.asset).name!==o.name.trim())throw Error('设备名称不匹配');if(o.asset&&S.q.some(j=>j.device===o.asset))throw Error('该设备已送修')
  const parcel=fix?null:cargo(o)
- transfer(o.buyer,'托管',q.fee,'预付 #'+(S.id+1)+' '+o.name)
+ transfer(o.buyer,'托管',q.fee,'预付 #'+(S.id+1)+' '+o.name,o.kind==='合同'?session+'-contract-'+week()+'-'+(S.id+1):undefined)
  const j=fix?order('检修冰柜','正常单',o.d):order(o.kind==='外卖'?'外卖':'寄送杂货',o.kind,undefined,packed(o.kg,!!o.large),q.path)
  j.buyer=o.buyer;j.deviceName=o.name.trim();j.paid=q.fee;j.price=q.fee
  if(parcel){j.cargo=parcel.data;if(parcel.src)parcel.src.qty-=parcel.data.qty;if(o.kind==='合同')weeks.add(week())}
@@ -636,7 +670,7 @@ function settleRecord(j,end,late){
  closed.unshift({...detail(j),progress:100,refund,end,status:j.stop||j.loss|| (late?'逾期交付':j.defer?'延期交付':'已完成')})
 }
 function inspect(){
- return {speed:V()*.9,capacity:M(),notice:S.notice,orders:S.q.map(detail).concat(closed.map(j=>dues.has(j.id)?{...j,status:'待结算'}:j)),ledger:journal.map(e=>({...e})),history:S.log.slice(0,50),hunger:S.b,water:S.w,meals:S.meals,sleep:S.sleep/2,work:S.workN/2,friend:S.friend.slice(),people,places,boost:S.book?2:1,study:S.study,supply:S.supply*30,earned:S.earn,spent:S.spent,late:S.late,air:S.bots.map(d=>({km:(d.km||0).toFixed(2),count:d.count||0,repairs:d.repairs||0,income:d.income||0,load:d.f&&!d.f.aborted&&d.f.age>=d.f.a+4&&d.f.age<d.f.sign?d.f.mass:0,order:d.f?.j.id,eta:d.f?d.f.t-d.f.age:0,trips:Math.max(0,Math.min(Math.ceil((d.d-29)/2),Math.floor((d.b-10)/10))),battery:d.b,hp:d.d,route:d.f?[d.f.from,d.f.to]:null,progress:d.f?Math.floor(100*d.f.age/d.f.t):0,mode:d.f?.fast?'高耗能':'普通',cityWeek:d.f?.cityWeek,status:d.f?.cityWeek?(d.f.age>=d.f.sign?'城外返航':'外销配送'):d.f?(d.f.age>=d.f.sign?'返航':d.f.age<d.f.a+4?'取货':'送货'):d.d<30?'停飞':d.b<100?'充电':'待命'}))}
+ return {...attributes(),...mealStats(),contractNote:S.contractNote,contractIncome:S.weekEarn,contractCount:S.weekCount,speed:V()*.9,capacity:M(),notice:S.notice,orders:S.q.map(detail).concat(closed.map(j=>dues.has(j.id)?{...j,status:'待结算'}:j)),ledger:journal.map(e=>({...e})),history:S.log.slice(0,50),hunger:S.b,water:S.w,meals:S.meals,sleep:S.sleep/2,work:S.workN/2,friend:S.friend.slice(),people,places,boost:S.book?2:1,study:S.study,supply:S.supply*30,earned:S.earn,spent:S.spent,late:S.late,air:S.bots.map(d=>({km:(d.km||0).toFixed(2),count:d.count||0,repairs:d.repairs||0,income:d.income||0,load:d.f&&!d.f.aborted&&d.f.age>=d.f.a+4&&d.f.age<d.f.sign?d.f.mass:0,order:d.f?.j.id,eta:d.f?d.f.t-d.f.age:0,trips:Math.max(0,Math.min(Math.ceil((d.d-29)/2),Math.floor((d.b-10)/10))),battery:d.b,hp:d.d,route:d.f?[d.f.from,d.f.to]:null,progress:d.f?Math.floor(100*d.f.age/d.f.t):0,mode:d.f?.fast?'高耗能':'普通',cityWeek:d.f?.cityWeek,status:d.f?.cityWeek?(d.f.age>=d.f.sign?'城外返航':'外销配送'):d.f?(d.f.age>=d.f.sign?'返航':d.f.age<d.f.a+4?'取货':'送货'):d.d<30?'停飞':d.b<100?'充电':'待命'}))}
 }
 const warehouse=opts.stock||[], weeks=new Set(), records={},seenTools=new Set()
 function bucket(n=day()){return records[n]??={work:0,sleep:0,manual:0,air:0,busy:0,available:0,xp:0,parts:0,done:0,late:0,failed:0}}
@@ -692,7 +726,7 @@ function report(range='day'){
  return r
 }
 function save(){
- return JSON.stringify({version:15,S,session,serial,flown,trip,closed,journal,accounts:[...accounts],weeks:[...weeks],requests:[...requests],receipts:[...receipts],dues:[...dues],warehouse,records,seen:[...seenTools],tools:[...gear.all.values()].filter(e=>opts.autoRepair?.includes(e.owner)||S.q.some(j=>j.device===e.id)).map(e=>[e.id,e.current])},(k,v)=>k==='trace'?undefined:v)
+ return JSON.stringify({version:15,confirmedIncome:true,S,session,serial,flown,trip,closed,journal,accounts:[...accounts],weeks:[...weeks],requests:[...requests],receipts:[...receipts],dues:[...dues],warehouse,records,seen:[...seenTools],tools:[...gear.all.values()].filter(e=>opts.autoRepair?.includes(e.owner)||S.q.some(j=>j.device===e.id)).map(e=>[e.id,e.current])},(k,v)=>k==='trace'?undefined:v)
 }
 function load(raw){
  const a=JSON.parse(raw);if(a.version!==15||!a.S?.bots?.length||!Array.isArray(a.S.q)||!a.journal)throw Error('存档版本不符')
@@ -701,6 +735,11 @@ function load(raw){
  if(!a.S.inventions&&!opts.wallet&&!Object.hasOwn(opts.initialBalances||{},'大城市'))a.accounts.push(['大城市',1000000]);S=a.S;S.k=Infinity;session=a.session;serial=a.serial;flown=a.flown;trip=a.trip
  for(let [arr,data] of [[closed,a.closed],[journal,a.journal],[warehouse,a.warehouse]]){arr.length=0;for(let v of data)arr.push(v)}
  for(let [m,data] of [[accounts,a.accounts],[requests,a.requests],[receipts,a.receipts],[dues,a.dues]]){m.clear();for(let [k,v] of data)m.set(k,v)}
+ if(!a.confirmedIncome)for(const {j} of dues.values()){
+  S.earn=cash(S.earn-j.price)
+  if(j.fix)S.repIncome=cash(S.repIncome-j.price)
+  if(j.type==='合同'){S.weekEarn=cash(S.weekEarn-j.price);S.weekCount--}
+ }
  weeks.clear();a.weeks.forEach(w=>weeks.add(w));seenTools.clear();a.seen.forEach(v=>seenTools.add(v))
  for(let k in records)delete records[k];Object.assign(records,a.records)
  for(let [id,n] of a.tools)gear.all.get(id)?.restore(n)
@@ -721,7 +760,10 @@ const shopApi={sales:salesView,save,load,report,stopOrder,inventory:()=>warehous
 
  init()
  if(opts.wallet)S.money=amount(ID);S.gear=[]
- function state(){if(opts.wallet)S.money=amount(ID);return {id:ID,minute:S.n*30,location:places[S.loc],action:S.a,book:S.book,energy:S.e,mood:S.m,health:S.h,money:S.money,parts:S.p,scrap:S.scrap,recycled:S.recycled,xp:S.x,performance:S.perf,drones:S.bots.map(d=>({charge:d.b,durability:d.d,flying:!!d.f})),waitingForDoctor:!!S.wait,orders:S.q.map(j=>({asset:j.device,id:j.id,name:j.deviceName||j.c,path:j.path,weight:j.weight,fee:j.price,status:j.state,due:j.due*30})),last:S.log.slice(0,4).map(r=>r.slice())}}
+ function attributes(){
+  return {Health:cap(S.h),Energy:cap(S.e),Satiety:cap(S.b),Mood:cap(S.m),Money:amount(ID),Affinity:Object.fromEntries(people.slice(1).map((n,i)=>[n,cap(S.friend[i+1])]))}
+ }
+ function state(){if(opts.wallet)S.money=amount(ID);return {...attributes(),...mealStats(),satiety:S.b,affinity:S.friend.slice(),id:ID,minute:S.n*30,location:places[S.loc],action:S.a,book:S.book,energy:S.e,mood:S.m,health:S.h,money:S.money,parts:S.p,scrap:S.scrap,recycled:S.recycled,xp:S.x,performance:S.perf,drones:S.bots.map(d=>({charge:d.b,durability:d.d,servicing:S.service?.d===d||!!(d.readyAt>(S.n-(opts.live?1:0))*30+flown),flying:!!d.f})),waitingForDoctor:!!S.wait,orders:S.q.map(j=>({asset:j.device,id:j.id,name:j.deviceName||j.c,path:j.path,weight:j.weight,fee:j.price,status:j.state,due:j.due*30})),last:S.log.slice(0,4).map(r=>r.slice())}}
  return {restore7(n){let k=Math.min(n,S.lost);S.lost-=k;S.p+=k;return k},leaveScrap(){if(S.scrap<1)return false;S.scrap--;log('捐出旧件 1 个');return true},restock(){add('补货');return S.log[0][2]},flightMode(mode){if(['fast','normal','auto'].includes(mode))S.mode=mode;return S.mode},service:shopApi,state,recycle,trip:()=>trip&&({...trip}),arrive,advanceAir:fleet,air:()=>S.bots.map(d=>d.f),where:()=>S.loc,traces:()=>S.bots.map(d=>d.trace),food:()=>S.b,injure(){S.h=Math.max(1,S.h-30)},treat(){S.wait=false;S.h=Math.min(100,S.h+10)},step(){next();return state()},heal(n){if(S.wait)heal(n);return state()},
  delivery(kg,kind='正常单',large=false,path){if(opts.wallet)throw Error('请使用 service.submit 提交付费订单');if(!(Number.isFinite(kg)&&kg>0&&kg<=50&&['正常单','急单','缓单','外卖'].includes(kind)))throw Error('检查订单类型和重量');return order(kind==='外卖'?'外卖':large?'杂货铺进货':'寄送杂货',kind,undefined,packed(kg,large),path).id},
  repairItem(item){if(opts.wallet)throw Error('请使用 service.submit 提交付费订单');if(!item||!Number.isFinite(item.d)||item.d<0||item.d>=100||!item.id||S.q.some(j=>j.device===item.id))throw Error('设备无须送修或已在维修')
@@ -829,152 +871,213 @@ function autoGear(host,actor){
  return ()=>{clearInterval(timer);if(typeof unlock==='function')unlock();if(typeof unuse==='function')unuse();if(typeof off==='function')off();stop?.();if(created)target.remove()}
 }
 
-const clips={cart:'推车送大件',carry:'双手抱箱',walk:'步行',rush:'小跑赶路',repair:'维修设备',drone:'检修无人机',remote:'遥控派飞',invent:'拼装小发明',sky:'发呆观鸟',nap:'打盹',sleep:'睡觉',eat:'端碗吃饭',drink:'喝水',listen:'听音乐剧',read:'翻书',sick:'身体不适',trade:'交换旧件',...{"greet":"擦肩招呼","talk":"交谈","passItem":"递接物品","checkItem":"指认核对","teamLift":"双人搬运","inspect":"演示验收","stop":"受惊拦停","yieldWay":"让行改道","decline":"拒绝委托","treat":"接受治疗"}}
+const clips={idle:'待机',cart:'推车送大件',carry:'双手抱箱',walk:'步行',rush:'小跑赶路',repair:'维修设备',drone:'检修无人机',remote:'遥控派飞',invent:'拼装小发明',sky:'发呆观鸟',nap:'打盹',sleep:'睡觉',eat:'端碗吃饭',drink:'喝水',listen:'听音乐剧',read:'翻书',sick:'身体不适',trade:'交换旧件',...{"greet":"擦肩招呼","talk":"交谈","passItem":"递接物品","checkItem":"指认核对","teamLift":"双人搬运","inspect":"演示验收","stop":"受惊拦停","yieldWay":"让行改道","decline":"拒绝委托","treat":"接受治疗"}}
 const title='好鸟物流·维修'
 function caption(s){
  const a=s.action
  for(const [id,label] of Object.entries({"greet":"擦肩招呼","talk":"交谈","passItem":"递接物品","checkItem":"指认核对","teamLift":"双人搬运","inspect":"演示验收","stop":"受惊拦停","yieldWay":"让行改道","decline":"拒绝委托","treat":"接受治疗"}))if(a.includes(label))return id;return /空车/.test(a)?'cart':/自修无人机/.test(a)?'drone':/昏睡|午休/.test(a)?'nap':/医院|医生|昏迷/.test(a)?'sick':/交换旧件/.test(a)?'trade':/打招呼/.test(a)?'greet':/聊天/.test(a)?'talk':/赶路/.test(a)?'rush':/推车/.test(a)?'cart':/亲送/.test(a)?'carry':/检修|维修|清点|巡检/.test(a)?'repair':/小发明/.test(a)?'invent':/喝水|饮料/.test(a)?'drink':/吃|用餐/.test(a)?'eat':/音乐/.test(a)?'listen':/读书|读新书/.test(a)?'read':/睡眠/.test(a)?'sleep':/休息/.test(a)?'nap':/步行/.test(a)?'walk':/无人机|派飞/.test(a)?'remote':'sky'
 }
-function renderActor(ctx,x,y,height,k='sky',t=0,face='right',loaded=true){
- const preview=arguments[8]===true
- let C=ctx,I='#233550',B='#2662ce',D='#163e88',A='#56baff',F='#fffbe6',S='#ffdbad',Y='#f7ab42',R='#d96947',M='#427e77',tau=2*Math.PI,sn=Math.sin
-function shape(c,s=I,w=2){if(c){C.fillStyle=c;C.fill()}if(s){C.lineWidth=w;C.strokeStyle=s;C.stroke()}}
-function rect(x,y,w,h,c,r=2,s=I,l=2){C.beginPath();C.roundRect(x,y,w,h,r);shape(c,s,l)}
-function el(x,y,w,h,c,s=I,l=2){C.beginPath();C.ellipse(x,y,w,h,0,0,tau);shape(c,s,l)}
-function line(c,w,...v){C.beginPath();C.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)C.lineTo(v[i],v[i+1]);shape(null,c,w)}
-function path(d,c,s=I,w=2){let p=new Path2D(d);if(c){C.fillStyle=c;C.fill(p)}if(s){C.strokeStyle=s;C.lineWidth=w;C.stroke(p)}}
-function local(x,y,k,fn,r=0){C.save();C.translate(x,y);C.scale(k,k);C.rotate(r);fn();C.restore()}
-function str(t,x,y,n,c=I){C.fillStyle=c;C.font='bold '+n+'px "Microsoft YaHei",sans-serif';C.textAlign='center';C.textBaseline='middle';C.fillText(t,x,y)}
-function grid(step,paint){
- C.save();let m=C.getTransform(),s=m.a*step,h=m.d*step,rx=Math.round;
- if(Math.abs(m.b)+Math.abs(m.c)<.001){
- C.resetTransform();paint((x,y,w,v,c)=>{let a=rx(m.e+x*s),b=rx(m.f+y*h);C.fillStyle=c;C.fillRect(a,b,rx(m.e+(x+w)*s)-a,rx(m.f+(y+v)*h)-b)})
- }else paint((x,y,w,v,c)=>{C.fillStyle=c;C.fillRect(x*step,y*step,w*step,v*step)})
- C.restore()
-}
-function cargo(x,y,k){local(x,y,k,()=>grid(2,(p)=>{
- p(-8,-7,16,14,I);p(-7,-6,14,12,'#b86539');p(-7,-6,12,10,'#e99b4b');p(-7,-6,14,2,'#ffda89');p(-7,-4,14,1,'#914531');p(-2,-6,3,6,F);p(-6,2,4,1,I)
-}))}
-function uav(t,parcel){
- if(parcel)cargo(0,14,.74)
- grid(2,p=>{for(let a of [-9,9]){
- let r=[6,4,2,5][Math.floor(t*25)%4]
- p(a-r,-8,r*2,2,I);p(a-r+1,-8,r*2-2,1,'#a1f8fe');p(a-2,-6,4,5,I);p(a-1,-6,2,3,A);p(a<0?-9:4,-3,6,2,I);p(a<0?-7:6,2,2,3,I)}
- p(-8,-3,16,6,I);p(-6,-5,12,9,I);p(-5,-4,10,7,F);p(-7,-2,14,4,F);p(-5,-2,10,5,D);p(-4,-2,8,4,I);for(let x of [-3,1])p(x,-1,2,2,'#65fffc');p(-1,-5,2,1,Y)})
-}
-function girl(k,t,face='right',loaded=true,still=false){
- const dst=C,buf=window.pixelBird||(window.pixelBird=document.createElement('canvas')),s=.32
- if(buf.width!==174){buf.width=174;buf.height=132}
- C=buf.getContext('2d',{willReadFrequently:true});C.resetTransform();C.clearRect(0,0,174,132);C.save()
- try{
- C.translate(77,104);C.scale(s,s);C.lineCap=C.lineJoin='round';pose(k,Math.floor(t*48)/48,face,loaded,still)
- let im=C.getImageData(0,0,174,132),v=im.data
- for(let i=0;i<v.length;i+=4){if(v[i+3]<100){v[i+3]=0;continue}
- v[i+3]=255
- let key=(v[i]>>3)*1024+(v[i+1]>>3)*32+(v[i+2]>>3),cache=buf.cache||(buf.cache=[]),col=cache[key]
- if(!col){const palette=buf.palette||(buf.palette='f63546 23213f 22386b 28529a 357ada 63b3ff b7e8ff fff6de 8fbade 88cb81 ffdab0 559568 e99a70 ed8066 ffc354 b7643b 743f38 33577d 5389a5 1c304f 528caa 835351 ffdab0 e99a70 ff5466 ffa134 ffe657 69db76 4bb9ff a276ed 151631 45baff 2184ee ff263d b81844 20396c 305ca3 437fc6 75bbeb afedff 98c2e4 191c39 ffdfbc 79b780 61fff1 255647 adfa60 ffb647 ee7969 243653 143878 175dcc 4691ff 82ddff ffffea 9bc6d9 ffdca6 ffab89 e28251 974428 703732 3e73a3 254a71 ffc04c 67ac81 a4d779 478688 d9503c ffed85 866351 586372 b5ebff'.split(' ').map(h=>h.match(/../g).map(s=>parseInt(s,16))))
- let min=Infinity;for(let rgb of palette){let dist=(rgb[0]-v[i])**2+(rgb[1]-v[i+1])**2+(rgb[2]-v[i+2])**2;if(dist<min){min=dist;col=rgb}}cache[key]=col}
- v[i]=col[0];v[i+1]=col[1];v[i+2]=col[2]}
- C.putImageData(im,0,0)
- }finally{C.restore();C=dst}
- C.save();C.imageSmoothingEnabled=false;C.drawImage(buf,-77/s,-104/s,174/s,132/s);C.restore()
-}
+const airClips={rest:'停坪待命',sleep:'收臂休眠',charge:'接电充能',scan:'飞前自检',spin:'旋翼启动',rise:'离坪起飞',fly:'空载巡航',turn:'转向侧倾',hover:'定点悬停',pick:'降索取货',lock:'收索锁货',carry:'载货巡航',dash:'加速配送',drop:'降索卸货',sign:'确认签收',return:'空载返航',land:'对位降落',fold:'停桨收臂',low:'低电提示',fault:'故障停飞',fix:'开盖检修'}
+const tripClips=['rest','scan','spin','rise','fly','turn','hover','pick','lock','carry','dash','drop','sign','return','land','fold','charge','sleep']
+function drawSwift(ctx,x,y,scale=1,k='rest',t=0,dir='down',phase=t%2/2,freight){
+ const c=drawSwift.buf||(drawSwift.buf=document.createElement('canvas'))
+ if(c.width!==128||c.height!==76){c.width=128;c.height=76}
+ const g=c.getContext('2d'),R=Math.round,a=Math.max(0,Math.min(1,phase)),z=a*a*(3-2*a)
+ const colors={n:'#192743',b:'#2c67b0',h:'#62c3ef',w:'#fff7da',y:'#ffb846',r:'#f15340',q:'#37d8bd',o:'#b46436'}
+ const stopped=['rest','charge','sleep','scan','low','fault','fix'].includes(k)
+ const air=k==='rise'?z:k==='land'?1-z:stopped||k==='spin'||k==='fold'?0:1
+ const spin=stopped?0:k==='spin'?a:k==='fold'?1-a:k==='dash'?1.6:1
+ const side=dir==='left'||dir==='right',back=dir==='up',beat=Math.floor(t*8)%8
+ const bank=k==='turn'?R(2*Math.sin(a*Math.PI)):0
+ const folded=k==='sleep'||k==='charge'||k==='fault',load=freight??['lock','carry','dash','drop'].includes(k)
+ g.resetTransform();g.clearRect(0,0,128,76);g.translate(64,33+R(3*(1-air)+air*Math.sin(t*4)*.62));if(dir==='left')g.scale(-1,1)
+ function p(x,y,w,h,c){g.fillStyle=colors[c];g.fillRect(x,y,w,h)}
+ function stamp(x,y,rows){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=='.')p(x+i,y+j,1,1,r[i])})}
+ function both(fn){for(let i of [-1,1]){g.save();g.scale(i,1);fn(i);g.restore()}}
 
-
-
-
-
-function pose(k,t,face='right',loaded=true,still=false){
- if(face==='left')return local(0,0,1,()=>{C.scale(-1,1);pose(k,t,'right',loaded,still)})
- if(still)t=0
- const b=sn(2.5*t),q=sn(5*t),co=Math.cos,side=['walk','rush','cart','carry','sky','drink','greet','talk'].includes(k),work=['repair','drone','invent'].includes(k),moving=['walk','rush','cart','carry'].includes(k),run=k==='rush',a=t*(run?12:k==='cart'?6.5:8),f=sn(a),sick=k==='sick',sleep=k==='sleep',nap=k==='nap',up=k==='sky',listen=k==='listen',eat=k==='eat',drink=k==='drink',read=k==='read',trade=k==='trade',u=(1-co(t*1.25))/2,reach=0,sw=(1-co(t*3))/2,bl=t%4.1<.135
- const cloth='#305ca3',shade='#20396c',boot='#191c39',milk='#ffe9bd'
- const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)}
- const sip=smooth(sw*1.28),idea=smooth((t%5-1.55)/.62)*(1-smooth((t%5-3)/.75))
- function limb(x,y,e,h,v,w,d=10,color=cloth){d+=1.5;
-  line(I,d+5,x,y,e,h,v,w);line(color,d,x,y,e,h,v,w)
+ const led=folded?'b':k==='low'?'r':k==='scan'?'q':'h'
+ const close=folded||t%2>=1.875
+ const retract=folded?2:k==='fold'?R(2*z):k==='spin'?R(2*(1-z)):0
+ both(j=>{
+   for(let i=0;i<2;i++){
+     const X=(i?11:7)-retract,Y=(i?-5:-10)+bank*j
+     for(let m=0;m<4;m++)p(X-1-m,Y+2+m,3,2,'n')
+     p(X-1,Y+1,3,2,'n');p(X,Y+1,1,1,'y')
+     let len=spin?[4,2,4,3][Math.floor(t*13*spin+i*2)%4]:4
+     p(X-len,Y,2*len+1,1,'n');p(X,Y-1,1,1,'b')
+   }
+   p(4,3,1,3,'n');p(3,5,4,1,'n')
+ })
+ if(side)stamp(-10,-1,['nnnn','..nb','nnnn'])
+ stamp(-7,-5,['.nnnnnnnnnnnn.','nhhhhhhhhhhhbn','nbbbbbbbbbbbbn','nbbbbbbbbbbbbn','nbbbbbbbbbbbbn','nbbbbbbbbbbbbn','nwwwwwwwwwwwwn','nwwwwwwwwwwwwn','.nnnnnnnnnnnn.'])
+ if(back){
+   p(-4,-2,8,3,'n');p(-3,-1,6,1,close?'b':led)
+   stamp(-3,1,['nnnnnn','nbbbbn','nn..nn'])
+ }else if(side){
+   p(1,-3,6,4,'n');p(3,-2,2,close?1:2,led)
+   p(6,0,3,2,'n');p(6,0,2,1,'y')
+   p(-5,-2,4,2,'n');p(-4,-2,2,1,'h')
+ }else{
+   p(-5,-3,10,4,'n');both(()=>p(2,-2,2,close?1:2,led))
+   p(-2,0,4,1,'w');p(-1,0,2,1,'y')
  }
- function hand(x,y,r=4.45){local(x,y,1,()=>grid(3.45,p=>{p(-2,-2,5,5,I);p(-1,-1,3,3,S);p(-1,1,3,1,R)}))}
- function arm(x,y,e,h,v,w,c=cloth){
-  limb(x,y,e,h,v,w,9,c)
-  let ang=Math.atan2(w-h,v-e)
-  local(v,w,1,()=>rect(-8,-5.2,5,10.4,shade,1,I,1.1),ang)
-  hand(v,w)
+ if(k==='fix')p(-5,-7,9,2,'b')
+ stamp(side?-1:-2,k==='fix'?-10:-8,back?['...b','.bhb','nbb.']:['b...','bhb.','.bbn'])
+ if(k==='scan'){p(-7,-5+R(8*z),14,1,'q')}
+ if(k==='fix'){let i=beat<4?0:1;stamp(4,-3+i,['...n.n','...nnn','..nn..','.nn...','nn....'])}
+ if(k==='charge'||k==='low'){p(-5,6,10,5,'n');p(5,7,1,3,'n');p(-4,7,8,3,'w');p(-4,7,k==='low'?2:(1+Math.floor(t*3)%4)*2,3,k==='low'?(beat<4?'r':'o'):'q')}
+ if(k==='fault'){p(-1,5,2,4,beat<4?'r':'y');p(-1,10,2,1,'r')}
+ if(k==='sleep')stamp(9,-13-(beat<4?1:0),['bbb','..b','.b.','bbb'])
+ if(k==='dash'||k==='return'){
+ let v=R(t*18)%5
+ if(side){p(-15-v,0,4,1,'h');p(-16-v,3,k==='dash'?6:3,1,'w')}
+ else both(()=>p(3,back?6+v:-15-v,1,4,'h'))
  }
- const dyes={n:'#23213f',d:'#22386b',b:'#28529a',c:'#357ada',h:'#63b3ff',l:'#b7e8ff',w:'#fff6de',a:'#8fbade',f:sick?'#88cb81':'#ffdab0',s:sick?'#559568':'#e99a70',p:'#ed8066',g:'#ffc354',t:'#b7643b',m:'#743f38',u:'#33577d',v:'#5389a5',i:'#1c304f',j:'#528caa',z:'#835351'}
-const frame=still?0:Math.floor(t*(run?16:k==='cart'?8:10))%8
+ if(load||k==='pick'||k==='drop'||k==='sign'){
+ const l=R(5*(k==='pick'||k==='drop'?z:k==='lock'||k==='sign'?1-z:0)),yy=6+(['pick','sign'].includes(k)?5:l)
+ both(()=>p(2,3,1,l+3,'n'))
+ if(k!=='sign'||a<.65){p(-5,yy,10,8,'n');p(-4,yy+1,8,6,'y');p(-4,yy+5,8,2,'o');p(-1,yy+1,2,3,'w')}
+ }
+ if(k==='sign')stamp(-3,-15,['.....qq','q...qq.','qq.qq..','.qqq...','..q....'])
+ const size=scale*2
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(c,x-64*size,y-33*size,128*size,76*size);ctx.restore()
+}
+
+
+function swiftStage(){
+ const modal=document.createElement('dialog')
+ modal.id='swiftStage';modal.style.cssText='width:min(820px,96vw);max-height:94dvh;overflow:auto;padding:14px;background:#f9efd7;color:#213651;border:3px solid #233552'
+ modal.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:18px">鸟形无人机 · 21 个动作</strong><button>关闭 ×</button></div><canvas width="216" height="83" style="width:100%;height:auto;display:block;image-rendering:pixelated;cursor:default"></canvas><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap"><b></b><div data-dir></div></div><div data-picks style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:4px"></div><small>动作演示不产生实际订单或收支。可切换朝向，点击「整趟配送」自动播放。</small>'
+ document.body.appendChild(modal);modal.querySelector('button').onclick=()=>modal.close()
+ const c=modal.querySelector('canvas'),g=c.getContext('2d'),buttons={},dirs={}
+ let dir='down',clip='',start=performance.now(),id
+ function add(parent,name,fn){const b=document.createElement('button');b.textContent=name;b.onclick=fn;b.style.cssText='padding:6px;font:600 14px sans-serif;border:2px solid #233552;background:#fffdf4;color:#233552;cursor:pointer';modal.querySelector(parent).append(b);return b}
+ for(let [k,n] of Object.entries({down:'正面',left:'左侧',right:'右侧',up:'背面'}))dirs[k]=add('[data-dir]',n,()=>dir=k)
+ for(let [k,n] of Object.entries({'':'整趟配送',...airClips}))buttons[k]=add('[data-picks]',n,()=>{clip=k;start=performance.now()})
+ function frame(now){
+ const t=Math.max(0,(now-start)/1000),j=Math.floor(t/2)%tripClips.length,k=clip||tripClips[j],a=t%2/2
+ let air=!['rest','charge','sleep','low','fault','fix','spin','fold','scan'].includes(k),z=k==='rise'?a:k==='land'?1-a:air?1:0
+ const p=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
+ p(0,0,216,83,'#a3deee');p(0,49,216,34,'#77bed1')
+ for(let i=0;i<9;i++){
+ let x=(i*43+222-Math.floor(t*3)%242)%242-18,y=6+i*13%31
+ p(x,y,18,2,'#f5ffff');p(x+5,y-2,8,2,'#f5ffff')
+ }
+ for(let i=0;i<13;i++){let h=3+i*17%12;p(i*19,49-h,15,h,'#6595b3');p(i*19+3,51-h,4,2,'#ffe79a')}
+ p(0,65,216,18,'#4c6486');p(0,66,216,3,'#b6c9d5')
+ for(let i=0;i<15;i++)p(i*15,72,9,2,'#ffc960')
+ p(81,69,54,12,'#243957');p(83,70,50,8,'#8aaab9')
+ p(90+z*7,73,36-14*Math.round(z),2,'#405978')
+ let dx=['fly','return','dash','carry'].includes(k)?Math.round(12*Math.sin(Math.PI*t)):0
+ drawSwift(g,108+dx,50-Math.round(z*15),1,k,t,dir,a)
+ modal.querySelector('b').textContent=(clip?'':(j+1)+' / '+tripClips.length+'　')+airClips[k]
+ for(let n in buttons)buttons[n].style.background=n===clip?'#ffca59':n===k?'#acf0dd':'#fffdf4'
+ for(let n in dirs)dirs[n].style.background=n===dir?'#ffca59':'#fffdf4'
+ id=requestAnimationFrame(frame)
+ }
+ modal.onclose=()=>{cancelAnimationFrame(id);modal.remove()};modal.showModal();frame(start)
+}
+
+function dockPose(d,minute){
+ if(d.servicing)return 'fix'
+ if(d.durability<30)return 'fault'
+ if(d.charge<=15)return 'low'
+ if(d.charge<99.99)return 'charge'
+ return minute%1440<540||minute%1440>=1320?'sleep':'rest'
+}
+
+function renderActor(ctx,x,y,height,k='sky',t=0,face='right',loaded=true,preview=false,still=false){
+ const buf=renderActor.buffer||(renderActor.buffer=document.createElement('canvas'))
+ if(buf.width!==128||buf.height!==76){buf.width=128;buf.height=76}
+ const C=buf.getContext('2d'),sn=Math.sin
+ C.resetTransform();C.clearRect(0,0,128,76);C.save()
+ C.translate(64,62);if(face==='left')C.scale(-1,1)
+ try{pose(k,Math.floor(t*24)/24,face,loaded,still)}finally{C.restore()}
+ const z=height/41
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,x-64*z,y-62*z,128*z,76*z);ctx.restore()
+function pose(k,t,face,loaded,still){
+ const idle=k==='idle',run=k==='rush',moving=['walk','rush','cart','carry'].includes(k)||idle
+ const sick=k==='sick',sleep=k==='sleep',nap=k==='nap',up=k==='sky',listen=k==='listen',eat=k==='eat',drink=k==='drink',trade=k==='trade',sw=(1-Math.cos(3*t))/2,bl=t%3.75>3.58
+ const dyes={n:'#20203e',i:'#20203e',d:'#19386d',b:'#29559a',c:'#477fc6',h:'#83b7e8',w:'#fff6dd',a:'#9ecce4',l:'#9ecce4',f:sick?'#87cd80':'#ffdfc1',s:sick?'#408276':'#edaa88',p:'#edaa88',g:'#ffca56',t:'#c26b39',m:'#703b42',u:'#345577',v:'#538eae',j:'#538eae',red:'#f44c56'}
+const frame=still||idle?0:Math.floor(t*(run?16:k==='cart'?8:10))%8
 function paintAt(x,y,fn){
- let m=C.getTransform(),sx=Math.sign(m.a),ox=Math.round(m.e+x*m.a),oy=Math.round(m.f+y*m.d)
+ let m=C.getTransform(),sx=Math.sign(m.a),ox=m.e,oy=m.f
  C.save();C.resetTransform()
- function p(i,j,w,h,c){C.fillStyle=dyes[c];C.fillRect(ox+sx*i,oy+j,w*sx,h)}
+ function p(i,j,w,h,c){C.fillStyle=dyes[c];C.fillRect(ox+sx*Math.round(i),oy+Math.round(j),w*sx,h)}
  function stamp(i,j,rows){for(let row of rows){let xx=i;for(let c of row){if(c!=='.')p(xx,j,1,1,c);xx++}j++}}
  fn(p,stamp);C.restore()
 }
-function locks(p,stamp,x,y,profile,back){
- const flow=still?0:[0,0,1,1,0,0,-1,-1][frame]
- for(let j=0;j<14;j++){
- let shift=Math.round((moving?flow:sn(t*2)*.5)*j/14)-(profile?Math.floor(j*(run?.55:.18)):0)
- let span=profile?4:6
- for(let u=-span;u<span;u++){
- const edge=Math.min(u+span,span-1-u)
- let tip=edge<2?11+edge:u<0?14:13
- if(j>=tip)continue
- let col=j>=tip-2||edge===0||(u===-1&&j>9)?'d':'b'
- p(x+u+shift-(profile?4:0),y+j,1,1,col)
+function locks(p,s,x,y,profile,back){
+ const flow=moving&&!idle?[0,0,1,1,0,0,-1,-1][frame]:Math.round(sn(t*2)*.68)
+ const tips=[5,8,10,11,12,13,13,14,14,14,14,13,13,12,11,10,8,5]
+ for(let j=0;j<16;j++){
+ const dx=Math.round((flow-(profile?(run?7:3):0))*j/15)
+ for(let i=0;i<18;i++){
+ let end=tips[i];if(j>end)continue
+ let rim=j===end||j>(tips[i-1]??-1)||j>(tips[i+1]??-1)
+ let c=rim?'n':j>end-3||i>13?'d':'b'
+ p(x-9+i+dx-(profile?1:0),y+j,1,1,c)
  }}
 }
-function longHair(back=false){if(!back)paintAt(0,0,(p,s)=>locks(p,s,0,-23,side&&face!=='down',false))}
-function portrait(p,stamp,x,y,profile,back){
- const a=(i,j,rows)=>stamp(x+i,y+j,rows)
- const shut=(bl&&!still)||sleep||nap||listen||drink&&sw>.7||eat&&sw>.88
- if(back){
- p(x-6,y-4,12,10,'b')
- a(-9,-9,['..w','..ww..dddddd','..wwddccccccdd','..awccccccccccd','..awcccccccccccd','.dbbcccccccccccd','.dbbcccccccccccd','.dbbbcccccccccbd','.dbbbbccccccbbbd','.ddbbbbbbbbbbbdd','dddbbbbbbbbbbbddd','..dbbbbbbbbbbbd'])
- a(-4,-5,['hhhh','hh'])
- a(-5,-2,['cccccbbb','..cccc','...cc'])
- a(-4,3,['cc','cc','cc','cc','cc'])
- return}
- a(-9,-9,['..............w','......dddddd.ww','....ddccccccddw','...dccccccccccw','..dcccccccccccaw','..dcccccccccccbad','.dbcccccccccccbbd','.dbccccccccccbbbd','.dbbbccccccbbbbbd','.dbbbbbbbbbbbbbbd','.ddbbbbbbbbbbbbdd','dddbbddddddddbbddd','..dbbd......dbbd','..dbd........dbd','..dd..........dd'])
- if(profile){
- a(-3,-3,['ccccccccb','ccccccbbb','bbbbbfbbbd','bbffffffb','bffffffff','bffffffff','bffffffff','bsfffffff','dbsfffff','d.ddsss'])
- a(-10,-5,['.ww','..www','aaawww','..aawww','..llaaww','....blaaa','.....dggb','......dbc','......dbb','......dd'])
- }else{
- a(-6,-4,['cccccccccccb','ccccccccccbb','bbcccccccbbb','bbbfbbbbffbb','bffffbbffffb','bffffffffffb','bffffffffffb','dffffffffffd','dsffffffffsd','dbsffffffsbd','dd.ssssss.dd'])
- a(-10,-5,['.ww','..ww','aawww','.laaww','...aaw','....ag'])
+function portrait(p,s,x,y,profile,back){
+ const top=y-15,a=(i,j,rows)=>s(x+i,top+j,rows)
+ const flip=rows=>rows.map(r=>[...r].reverse().join(''))
+ const shut=bl||sleep||nap||listen||drink&&sw>.7||eat&&sw>.88
+ const widths=[0,4,7,9,10,11,11,12,12,12,12,12,12,11,11,11,10,10,10,9,8,6]
+ for(let j=1;j<22;j++)for(let i=-widths[j];i<widths[j];i++){
+ let z=face==='left'?-1-i:i
+ let edge=Math.abs(i+.5)>=Math.min(widths[j]-1,widths[j-1],widths[j+1]||0)
+ let col=edge?'d':j>16?'d':z>7||j>12?'b':'c'
+ if(!edge&&j>=4&&j<=6&&z>=-j-2&&z<=(j===4?-2:j===5?-4:-7))col='h'
+ if(back&&j>7){let r=Math.abs(i+.5);col=r>=widths[j]-1&&(j<18||r>8)?'d':j>15-Math.floor(r*r/14)||i>7?'b':'c'}
+ p(x+i,top+j,1,1,col)
  }
- a(-4,-5,['hhhh','hh'])
- a(-2,-2,['cccc','.ccc','..c'])
- const ey=up?1:2
- for(let i of profile?[3]:[-3,2]){
+ const tuft=['....dd','..ddbb','ddbbbd','.dddbb','...ddd','..dbbb','.ddbbb','ddbbdd']
+ a(-14,9,tuft);a(8,9,flip(tuft))
+ const lock=['dbccc','dbccb','dbccb','dbbbd','dbbbd','ddbbd','.dbbd','.dbd.','..dd.','...d.']
+ if(!back){a(-11,15,lock);if(!profile)a(6,15,flip(lock))}
+ if(!back){
+ const edge=profile?(face==='left'?[14,13,13,13,12,12,11,12,13,13,12,11,10,8,9,11]:[13,12,11,9,8,10,11,12,13,13,13,11,12,13,13,12]):[12,11,9,8,10,11,12,13,13,13,11,12,12,13,13,12]
+ for(let i=0;i<16;i++){
+ let xx=i-8+(profile?3:0)
+ let e=Math.min(i,15-i),end=e===0?17:e===1?18:e<4?19:20
+ for(let j=edge[i]-1;j<=end+1;j++){
+ let c=j===edge[i]-1?'b':j>end?'d':e===0?'s':'f'
+ p(x+xx,top+j,1,1,c)
+ }}
+ const ey=up?14:15
+ for(let i of profile?[0,7]:[-4,4]){
  if(shut||trade)a(i-1,ey+1,trade?['.n.','n.n']:['nnn'])
  else if(sick)a(i-1,ey,['nn.','..n'])
- else a(i,ey,['n','n'])
+ else a(i>0?i:i-1,ey,['nn','nn'])
  }
- if(!sick){if(profile)a(0,3,['pp']);else a(-5,3,['pp......pp'])}
-
- if(listen)for(let i of [-8,5])a(i,-1,['.nn','ngg','ngt','ngt','.nn'])
-}
-function head(x,y,r,profile=side,back=false){
- paintAt(x,y,(p,s)=>{if(back)locks(p,s,0,0,false,true);portrait(p,s,0,up?-1:0,profile,back)})
+ if(!sick){a(profile?-3:-7,17,['ss']);a(profile?8:5,17,['ss'])}
+ }
+ const plume=['..d...','.dwd..','.dwwd.','dwwwd.','dwwwd.','dwwwad','dwwwad','.dwwad','.dwwad','..dwad','...dbd']
+ const ear=['.ddddd..','..dbbad.','...daad.','..daaaa.','ddaawwa.','.ddaaaw.','...ddaa.','.....dd.']
+ if(back){a(-11,0,flip(plume));a(6,7,flip(ear))}
+ else if(!profile){a(6,0,plume);a(-14,7,ear)}
+ else if(face==='left'){a(-10,0,flip(plume));a(10,8,['.ddd','ddd.','dd..'])}
+ else{a(8,0,plume.slice(0,8));a(-13,7,ear)}
 }
 function gait(){
  paintAt(0,0,(p,stamp)=>{
  const back=face==='up',profile=!back&&face!=='down',carry=k==='carry',cart=k==='cart',held=carry||cart
- const bob=still?0:[0,0,-1,-1,0,0,-1,-1][frame]*(run?2:1)
+ const bob=idle?Math.round(sn(t*2.45)*.69):(still||idle)?0:[0,0,-1,-1,0,0,-1,-1][frame]*(run?2:1)
  const x=profile?(run?2:cart?1:0):0,y=-26+bob
- const swing=still?0:[4,3,0,-3,-4,-3,0,3][frame]
+ const swing=idle?Math.round(sn(t*2.45)):(still||idle)?0:[4,3,0,-3,-4,-3,0,3][frame]
  const leg=(j)=>{
  let z=(frame+(j?4:0))%8
- let dx=still?0:(run?[6,3,0,-4,-6,-6,-2,3]:[4,2,0,-2,-4,-3,0,3])[z]
- let dy=still?0:(run?[0,0,0,1,4,6,4,2]:[0,0,0,0,1,3,2,1])[z]
- let ankle=profile?dx+(still?(j?1:-1):0):(j?2:-3),foot=profile?-dy:-dy+(still?0:Math.round(dx*.25)*(back?-1:1))
+ let dx=(still||idle)?0:(run?[6,3,0,-4,-6,-6,-2,3]:[4,2,0,-2,-4,-3,0,3])[z]
+ let dy=(still||idle)?0:(run?[0,0,0,0,4,6,4,2]:[0,0,0,0,1,3,2,1])[z]
+ let ankle=profile?dx+((still||idle)?(j?3:-3):0):(j?3:-3),foot=-dy
  let knee=profile?Math.round(dx*.52+dy*.85):ankle+(j?0:1)
  for(let i=0;i<7;i++){
  let f=i/6,xx=Math.round(i<3?(profile?0:ankle)+(knee-(profile?0:ankle))*i/3:knee+(ankle-knee)*(i-3)/3)
  let yy=Math.round((-10+bob)*(1-f)+(foot-3)*f)
- p(xx-2,yy,4,2,'n');p(xx-1,yy,2,2,j?'u':'d')
+ p(xx-2,yy,5,2,'n');p(xx-1,yy,3,2,j?'u':'d')
  }
- stamp(ankle-2,foot-4,profile?['ntmn','nmmmn','ntttmn','nnnnnn']:['ntmn','nmmn','nttn','nnnn'])
+ stamp(ankle-2,foot-4,profile?['nvvun','ntmmnn','ntttmn','nnnnnn']:['nvvun','ntmmn','ntttn','nnnnn'])
  }
  function pack(xx,yy){stamp(xx,yy,['nnnnnnnnnnn','ngggwwwgggn','ntttaaatttn','ngggwwwggtn','nggggggggtn','nggggggggtn','nwwggggggtn','ntttttttttn','nnnnnnnnnnn'])}
  function wagon(xx,yy){
@@ -988,22 +1091,22 @@ function gait(){
  if(!back)locks(p,stamp,x,y+3,profile,false)
  function arm(j){
  let sign=j===1?1:-1
- let ax=profile?x-1:sign*5,ay=y+8
- let wx=profile?(held?7:swing*sign+(run?3:0)):sign*6
+ let ax=profile?x-4:sign*5,ay=y+8
+ let wx=profile?(held?7:swing*sign+(run?3:0)):sign*8
  let wy=profile?(held?-13:run?-14-Math.round(sign*swing/2):-10+bob-Math.abs(swing)*.5):-10+bob+(held?-2:Math.round(swing*sign*.7)*(back?-1:1))
  wy=Math.round(wy)
- let ex=profile?Math.round((ax+wx)/2)-(run?3:1):sign*6,ey=run?ay+4:Math.round((ay+wy)/2)+1
+ let ex=profile?Math.round((ax+wx)/2)-(run?3:1):sign*7,ey=run?ay+4:Math.round((ay+wy)/2)+1
  for(let i=0;i<=8;i++){
  let f=i<4?i/4:(i-4)/4
  let xx=Math.round(i<4?ax*(1-f)+ex*f:ex*(1-f)+wx*f),yy=Math.round(i<4?ay*(1-f)+ey*f:ey*(1-f)+wy*f)
- p(xx-2,yy-1,4,3,'i');p(xx-1,yy-1,2,2,i>6?'a':i>4?'u':'v')}
- stamp(wx-2,wy,['nffn','nssn','.nn.'])
+ p(xx-2,yy-1,5,3,'i');p(xx-1,yy-1,3,2,i>6?'a':i>4?'u':'v')}
+ stamp(wx-2,wy,['nfffn','nsssn','.nnn.'])
  }
  if(profile)arm(-1)
  stamp(x-5,y+6,['.niwwwwin.','nvutggtuvn','nvuuaauuvn','niaguu gain'.replace(' ',''),'niujjjuuin','niuuuuuuin','niiuuuuiin','nmmmg gmmmn'.replace(' ',''),'nttmggmmmn','nttnuuuuin','nnniiiinnn'])
  stamp(x-6,y+13,['ngggn','ntttn','nmttn','.nnn.'])
- if(back)locks(p,stamp,x,y+3,false,true)
  if(!profile){arm(-1);arm(1)}
+ if(back)locks(p,stamp,x,y+3,false,true)
  if(cart&&profile){
  wagon(21,-1);p(6,-14,5,1,'n')
  for(let i=0;i<11;i++)p(10+Math.floor(i/3),-14+i,2,1,'i')
@@ -1023,29 +1126,35 @@ if(sleep||up||listen||sick){
  function stamp(i,j,rows){for(let line of rows){let a=i;for(let c of line){if(c!=='.')place(a,j,1,1,c);a++}j++}}
  portrait(place,stamp,0,0,profile,false)
  let cos=Math.cos(angle),sin=Math.sin(angle)
- for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
+ for(let i=-20;i<=20;i++)for(let j=-20;j<=20;j++){
  let c=dots.get(R(i*cos+j*sin)+100*R(j*cos-i*sin));if(c)p(x+i,y+j,1,1,c)
  }
  }
  if(sleep){
  p(-23,-19,3,19,'m');p(-22,-18,1,17,'t');p(20,-10,3,10,'m')
  p(-21,-9,42,6,'n');p(-21,-9,42,4,'w');p(-20,-5,40,1,'a')
- p(-20,-12,18,4,'a');p(-19,-13,16,4,'w')
- p(-8,-18,8,5,'f')
- s(-19,-24,[
- '.....ddddd......',
- '...dbbbbbbb.....',
- '..dbcccccbffff..',
- '.dbchhccbbfffff.',
- '.bchhccbbffnfff.',
- 'dbccccccfffnfff.',
- 'dbccccbbbfpffff.',
- 'dbccbbwwwfpfff..',
- '.bbbwwwwaabbbd..',
- '.dbwwaaabbbbbbd.',
- '..daabbbbbbbddd.',
- '...dddddddd.....'])
- let y=-17-R(.65*sn(t*2.7))
+ p(-20,-13,18,5,'a');p(-19,-13,16,4,'w')
+ p(-7,-19,6,5,'n');p(-7,-18,6,4,'f')
+ s(-22,-30,[
+'.......nnnnnn........',
+'.....nnccccccnn......',
+'...nncccccccccbnnnn..',
+'..nccchhhcccbbfffffn.',
+'.nccchhccccbbfffffffn',
+'.ncccccccccbffnfffffn',
+'ncccccccccbbffnfffffn',
+'nccccccccbbfffnfffffn',
+'nccccccbbbbbfffffff n.'.replace(' ',''),
+'nbcccbbbbbbffssffffn.',
+'nbbbbbbbwwwfffffffn..',
+'ndbbbbwwwwaaabbbbn...',
+'.ndbwwwaaabbbbbbbbn..',
+'..nwwaaabbbbbbbbbbdn.',
+'.nwaabbbbbbbbbbbddn..',
+'.nnnbbbbddddddddnn...',
+'...ndddnnnnnnnnn.....',
+'....nnn..............'])
+ s(-20,-23,['..dddaa','ddwwaad','dwwaad.','ddd....']);let y=-19-R(.65*sn(t*2.7))
  for(let i=-5;i<20;i++){
  let top=y+Math.floor(Math.max(0,i-1)/5)+(i>=18?1:0)
  p(i,top,1,-5-top,'d');p(i,top+1,1,-7-top,i<-2?'l':'v')
@@ -1058,10 +1167,10 @@ if(sleep||up||listen||sick){
  let sway=listen?R(1.5*sn(t*3.93)):0,beat=listen?R(Math.max(0,sn(t*7.86))):0
  let heave=sick?R(4*pulse(.95,1.55,3.25,4.15)):0
  let X=sway+heave,Y=-26+beat+heave
- if(sick&&u<.8){dyes.f='#ffdab0';dyes.s='#e99a70'}
+ if(sick&&u<.8){dyes.f='#ffdfc1';dyes.s='#edaa88'}
  locks(p,s,X,Y+3,up||heave>0,false)
  for(let j of [-1,1]){
- let x=j*3;p(x-2,-10,4,10,'i');p(x-1,-9,2,6,'u');s(x-2,-4,['ntmn','nmmn','nttn','nnnn'])
+ let x=j*3;p(x-2,-10,5,10,'i');p(x-1,-9,3,6,'u');s(x-2,-4,['nvvun','ntmmn','ntttn','nnnnn'])
  }
  p(-5,-19,10,12,'i');p(-4,-18,8,10,'u')
  p(-5,-11,10,2,'m');p(-6,-11,4,4,'t');p(-5,-11,3,1,'g');p(0,-11,2,2,'g')
@@ -1069,17 +1178,17 @@ if(sleep||up||listen||sick){
  if(up){
  p(-2,-24,5,7,'s');p(-1,-24,4,6,'f');p(-3,-19,6,2,'g')
  let look=(1-Math.cos(1.31*t))/2
- tiltHead(0,-26,-.08-.31*look,true)
+ tiltHead(0,-28,-.08-.31*look,true)
  s(-6,-18,['.iii','ivvi','ivvi','iuui','iuui','iuui','iaai','iffi','issi','.nn.'])
  for(let j=0;j<3;j++){
- let x=7+j*8-R(t%4.8*2),y=-38+4*(j%2)+R(sn(3*t+j))
+ let x=19+j*8-R(t%4.8*2),y=-49+4*(j%2)+R(sn(3*t+j))
  s(x,y,sn(t*9+j)>.1?['n.....n','.nn.nn.','...n...']:['.......','.nn.nn.','n..n..n'])
  }
  }else if(listen){
  tiltHead(X,Y,0,false)
- s(X-8,Y-10,['.....nnnnnn.....','...nnvvvvvvnn...','..nv........vn..','.nv..........vn.','.n............n.','nv............vn','nv............vn','nv............vn','nv............vn'])
+ s(X-8,Y-15,['.....nnnnnn.....','...nnvvvvvvnn...','..nv........vn..','.nv..........vn.','.n............n.','nv............vn','nv............vn','nv............vn','nv............vn'])
  for(let j of [-1,1]){
- let x=X+j*7
+ let x=X+j*10
  s(x-2,Y-2,['.nnn.','ngggn','ngtgn','ngtgn','ngggn','.nnn.'])
  let elbow=R(X*.6)+j*8
  for(let a=0;a<5;a++){let xx=R(j*4+(elbow-j*4)*a/4);p(xx-2,-19+R(a*.45),4,4,'i');p(xx-1,-18+R(a*.45),2,2,'v')}
@@ -1087,7 +1196,7 @@ if(sleep||up||listen||sick){
  s(x-2,Y+1,['.nnn','nffn','nssn','naan'])
  }
  for(let i=0;i<6;i++){
- let v=(t*.55+i/6)%1,x=[-18,-11,-3,6,13,19][i]+R(sn(v*6+i)),y=-31-R(11*v)-(i===2||i===3?6:0)
+ let v=(t*.55+i/6)%1,x=[-21,-15,-5,6,15,21][i]+R(sn(v*6+i)),y=-38-R(11*v)-(i===2||i===3?6:0)
  let c=['d','m','b'][i%3]
  const mask=i%2?['..####','..#..#','..#..#','..#..#','###.##','##..##']:['..##.','..###','..#.#','..#..','###..','##...']
  s(x-2,y-(i===1?4:0),mask.map(r=>r.replaceAll('#',c)))
@@ -1099,7 +1208,7 @@ if(sleep||up||listen||sick){
  if(u>.8&&u<4.1)s(X-8,Y-4,['.h.','hlh','hhh','.b.'])
  let len=step(1.52,2.22),tail=step(2.98,3.44)
  if(len>tail){
- let cols=['#ff5466','#ffa134','#ffe657','#69db76','#4bb9ff','#a276ed']
+ let cols=['#f44c56','#c26b39','#ffca56','#87cd80','#83b7e8','#a276ed']
  for(let i=0;i<6;i++){dyes[i]=cols[i];for(let j=R(24*tail);j<=R(24*len);j++){
  let v=j/24,xx=X+5+R(17*v-(i-2)*v*.8),yy=Y+4+R(17*v*v-v*3+sn(t*10+v*7)*v+i*(1-v*.48))
  p(xx,yy,2,3,i)
@@ -1132,7 +1241,7 @@ if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay'
  }else if(talk){
  let a=u<2.4?1:0;nod=!a?R(2*Math.max(0,sn((u-2.4)*6))):0
  near=a?[8,-15+R(2*sn(t*6))]:[2,-11];other=!a?[8,-15+R(2*sn(t*6))]:[2,-11]
- bubble(a?left:right,-42,Math.floor(t*5)%3)
+ bubble(a?left:right,-51,Math.floor(t*5)%3)
  }else if(lift){
  carry=R(12*ramp(1.45,3.25));left=-20+carry;right=8+carry
  duck=R(5*(pulse(.05,.55,.85,1.35)+pulse(3.2,3.75,4,4.6)))
@@ -1153,7 +1262,7 @@ if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay'
  }else if(halt){
  right-=R(12*ramp(0,1.15));left-=R(5*ramp(.7,1.05))
  let a=pulse(.65,.94,3,4);turn=-R(3*a);near=[R(1+10*a),R(-10-10*a)];far=[8,-10-R(7*a)]
- steps2=u<1.15?sn(t*10):0;if(u>.7&&u<2)s(left-2,-42,['gg','gg','gg','..','gg'])
+ steps2=u<1.15?sn(t*10):0;if(u>.7&&u<2)s(left-2,-51,['gg','gg','gg','..','gg'])
  }else if(giveWay){
  left=-20+R(10*ramp(0,.8))-R(5*ramp(3.7,4.7));right=29-R(58*ramp(1.1,3.65))
  seat=-R(6*pulse(.8,1.2,3.5,4));front=u>.85&&u<3.7;faceRight=u>3.7?-1:1
@@ -1189,8 +1298,8 @@ if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay'
  }
  function rejection(x){
  if(!no||u<.8||u>3.38)return
- dyes.red='#f63546'
- let y=-45+R(2*(1-stepIn()))
+ dyes.red='#f44c56'
+ let y=-53+R(2*(1-stepIn()))
  function stepIn(){return ramp(.8,1.06)}
  for(let j=0;j<2;j++)for(let i=0;i<8;i++)for(let d of [-1,1]){
  let w=j?2:4;p(x+d*(i-3)-2+j,y+i-1+j,w,w,j?'red':'w')
@@ -1199,7 +1308,7 @@ if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay'
  if(show)device(u>3)
  if(check)crate(-4,-10,10,10)
  let own
- if(faceRight<0){const tr=C.getTransform();C.translate(2*(77+left),0);C.scale(-1,1)}
+ if(faceRight<0){const tr=C.getTransform();C.translate(2*(64+left),0);C.scale(-1,1)}
  own=person(left,1,false,duck,steps,near,far,turn,nod)
  own();rejection(left)
  if(faceRight<0)C.resetTransform()
@@ -1214,192 +1323,71 @@ if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay'
  return
 }
 
+if(k==='sit'){
+ paintAt(0,0,(p,s)=>{
+  const breath=Math.round(sn(t*2)*.55),kick=Math.round(sn(t*3)*1.35)
+  locks(p,s,0,-19+breath,false,false)
+  p(-7,-17,14,10,'n');p(-6,-17,12,8,'u');p(-2,-16,4,5,'v');p(-2,-15,4,1,'g')
+  p(-6,-10,12,2,'m');p(-1,-10,2,2,'g')
+  for(const j of [-1,1]){
+   let x=j*4,dy=Math.min(0,j*kick)
+   p(x-3,-9,6,7,'n');p(x-2,-8,4,4,'u');p(x-2,-8,4,1,'v')
+   s(x-3,-4+dy,['nmmmn.','nttttn','nnnnnn'])
+   p(j*7-2,-16,5,8,'n');p(j*7-1,-15,3,6,'v')
+   s(x-2,-12,['nnnnn','nvvvn','nfffn','nsssn','.nnn.'])
+  }
+  portrait(p,s,0,-22+breath,false,false)
+ });return
+}
 if(moving){gait();return}
-function speech(x,y){
- local(x,y,1,()=>{path('M-13 -10 H13 Q20 -10 20 -3 V3 Q20 10 13 10 H-5 L-13 16 L-11 10 Q-20 10 -20 3 V-3 Q-20 -10 -13 -10Z',F,I,1.6)
- for(let i=-1;i<=1;i++)el(i*7,-Math.max(0,sn(5*t-i)),1.7,1.7,I,null)})
+paintAt(0,0,(p,s)=>{
+ const R=Math.round,b=R(sn(t*2)*.55),wave=R(sw*4),work=['invent','repair','drone'].includes(k)
+ const y=nap?-20:work||eat||k==='read'?-25+b:-26+b
+ locks(p,s,0,y+3,drink,false)
+ for(let x of [-3,3]){p(x-2,-10,5,10,'n');p(x-1,-9,3,6,'u');s(x-2,-4,['nvvun','ntmmn','ntttn','nnnnn'])}
+ p(-6,-20,12,13,'n');p(-5,-19,10,11,'u');p(-4,-18,8,1,'g');p(-5,-11,10,2,'m');p(-1,-11,2,2,'g');s(-7,-11,['ngggn','ntttn','nmttn','.nnn.'])
+ function arm(j,x,Y){
+ let ex=j*8,ey=-11
+ for(let r of [2,1])for(let i=0;i<=12;i++){
+ let f=i/6,h=f<1?j*5*(1-f)+ex*f:ex*(2-f)+x*(f-1),v=f<1?-17+6*f:ey*(2-f)+Y*(f-1)
+ p(R(h)-r,R(v)-r,2*r+1,2*r+1,r===2?'n':j<0?'v':'u')}
+ s(x-2,Y-1,['nfffn','nsssn','.nnn.'])
  }
- function desk(y){for(let j of [-1,1])rect(j*33-4,y,8,-y,boot);rect(-46,y,92,8,'#e4a367',3);line('#ffe2a3',1.6,-42,y+2,42,y+2)}
- function zz(x,y){for(let i=0;i<2;i++)str(i?'z':'Z',x+i*9,y-12*i+2*b,12-i*2,D)}
-
- if(sleep){
- rect(-69,-53,8,53,'#a96845',3);rect(-69,-17,138,13,boot);rect(60,-30,9,30,boot)
- rect(-64,-28,126,14,milk,6)
- rect(-63,-47,55,25,F,10)
- local(-31,-51,.94,()=>head(0,0,-.44,false))
- local(0,-1.3*b,1,()=>{
- path('M-14 -46 Q7 -56 27 -45 Q49 -46 58 -32 V-14 H-17 Q-23 -24 -14 -46Z','#699fd7')
- for(let i of [3,25,47])str('✦',i,-29+4*sn(i),10,F)
- path('M-19 -47 Q-13 -50 -5 -49 L-10 -14 H-22Z','#d3f4f9')
- hand(-16,-43)})
- zz(-2,-76);return}
- if(nap){
- rect(-36,-46,7,46,boot);rect(-32,-19,40,6,boot);rect(-24,-35,37,17,shade,6);for(let i of [-9,6]){rect(i-5,-24,11,20,cloth);rect(i-5,-10,15,10,boot,3)}rect(-25,-55,43,29,cloth,12);desk(-36)
- arm(-23,-51,-28,-46,16,-44,shade);arm(18,-52,26,-40,-11,-40);line('#84abd2',2,-4,-41,17,-41)
- local(-3,-63+.7*b,.96,()=>head(0,0,.32,false))
- zz(34,-74);return}
- let bob=run?-1.8+2.35*co(2*a):moving?-2.2*Math.abs(f):.75*b-4*reach,lean=k==='cart'?6:run?4:k==='carry'?-3:work?3:0
- if(moving&&(face==='up'||face==='down')){
- const back=face==='up',push=k==='cart',box=k==='carry',step=still?0:f
- function trolley(){
- local(0,back?-39:14,1,()=>{
- for(let j of [-1,1]){rect(j*23-4,-11,8,12,I,3);line(A,2,j*23-2,-7+step*2,j*23+2,-7+step*2)}
- path('M-30 -8 L-25 -22 H25 L30 -8Z','#9fcedb')
- rect(-30,-9,60,6,shade)
- if(back){rect(-36,-27,72,18,'#a4ccda',3);line(shade,2,-34,-19,34,-19)}
- if(loaded){if(back){cargo(-18,-43,1.24);cargo(18,-43,1.24);cargo(0,-71,1)}else{cargo(0,-29,1.56);cargo(1,-55,.75)}}
- })
- }
- if(back&&push)trolley()
- if(back&&box)local(0,-40+bob,1,()=>{C.scale(1.77,1.15);cargo(0,0,1)})
- for(let j of [-1,1]){
- let dz=step*j*(back?-1:1),foot=-6+dz*4-(still?0:Math.max(0,j*co(a))*(run?11:5))
- limb(j*7,-30+bob,j*(8+(run?2:1)*dz),-18+dz*4+bob,j*9,foot,11,shade)
- rect(j*9-6,foot-4,12,10,boot,3);line(I,2,j*9-5,foot+5,j*9+5,foot+5)
- }
- local(0,bob,1,()=>{
- if(!back)longHair();rect(-16,-56,32,34,cloth,8)
- for(let j of [-1,1]){line('#a1c4eb',4,j*10,-54,j*8,-41);el(8*j,-42,2,2,Y)}
- rect(-17,-32,34,8,'#77482e');rect(-4,-32,8,7,Y,0,I,2);rect(back?8:-19,-30,11,13,'#b66a36')
- if(!back){rect(-14,-55,28,5,Y,0,null);rect(-7,-42,14,8,shade,0);rect(-6,-42,12,3,A,0,null)}
- if(push&&!back)trolley()
- if(box&&!back)cargo(0,-35,1.29)
- if(push){for(let j of [-1,1])line(I,4,20*j,-34,back?32*j:24*j,back?-51:0);if(!back){line(I,6,-23,-34,23,-34);line(A,2,-22,-34,22,-34)}}
- for(let j of [-1,1]){
- let v=j*step*(back?1:-1)
- if(push||box)arm(j*14,-48,j*24,-39,j*(push?20:18),push?-34:-29)
- else arm(j*14,-47,j*(19+2*v),-34+4*v,j*(run?15:19),-22+(run?10:5)*v-(run?8:0))
- }
- if(!back)head(0,-80,step*.028,false)
- else{
- head(0,-80,0,false,true);longHair(true)
- }
- })
- return
- }
- if(k==='cart'){
- for(let x of [49,99])local(x,-7,1,()=>{el(0,0,7,7,I);line(F,2,-5,0,5,0);el(0,0,2,2,Y,null)},t*9)
- line(I,6,28,-45,36,-45,44,-16,109,-16);line(A,2.5,28,-45,36,-45,44,-16,109,-16)
- if(loaded){cargo(74,-41,1.72);cargo(71,-77,1);line('#92583e',2,88,-62,88,-22)}
- }
- for(let j of [-1,1]){
- if(run){
- // Touchdown, support, push-off, heel recovery and knee drive.
- const keys=[[13,-6,10,-19,-.12],[3,-6,9,-18,0],[-8,-6,4,-17,.13],[-17,-9,-5,-18,.52],[-23,-17,-10,-23,.99],[-18,-25,-4,-21,1.28],[-6,-22,7,-20,1.03],[6,-16,14,-23,.5],[15,-12,16,-24,.09],[18,-9,13,-22,-.19]]
- const z=((a/(2*Math.PI)+(j<0?.5:0))%1)*10,i=Math.floor(z)
- let [x,y,kx,ky,r]=keys[i].map((v,m)=>v+(keys[(i+1)%10][m]-v)*(z-i))
- limb(0,-30+bob,kx,ky+bob*.65,x,y,11,j<0?shade:'#446797')
- local(x,y,1,()=>{rect(-6,-5,16,10,boot,4);line(I,2.4,-5,4,9,4);line(milk,1,0,-2,4,-2)},r)
- continue
- }
- let stride=j*f,raise=moving?Math.max(0,j*co(a)):0
- let x=moving?stride*(run?21:k==='walk'?15:11):j*8,y=-6-raise*(run?16:7)
- let knee=moving?x*.52+raise*(run?17:9)+2:j*8
- limb(j*(moving?3:7),-30+bob,knee,-18-raise*(run?8:3)+bob,x,y,11,j===-1?shade:'#446797')
- local(x,y,1,()=>{rect(-6,-6,17,11,boot,4);line(I,2.6,-5,4,10,4);line(milk,1,0,-3,4,-3)},moving?raise*.6:0)
- }
- local(lean,bob,1,()=>{
- let tilt=work?.1+.05*q:listen?.14+.105*b:eat?.15+.06*sw:read?.14:sick?.12:up?-.04-.39*Math.min(1,Math.max(0,(1-co(t*1.18))*.77-.21))+.036*b:drink?-.23*sw:k==='carry'?.13:run?.11:k==='talk'?.08*q:0
- if(eat||read)tilt=0
- if(drink)tilt=-.16*sw
- if(k==='invent')tilt-=.18*idea
- let hx=run?5:side?1:work?3:0,hy=-80+(work||read||eat||sick?5:listen?3:0)+(up?-2:0)+(eat?1.4*sw:0)-(k==='invent'?3*idea:0)
- longHair()
- if(k==='carry')arm(8,-49,23,-36,35,-32,shade)
- function swing(j){
- let angle=.32+.96*j*co(a+.72),fore=angle-1.65
- let x=j<0?3:-3,ex=x-17*sn(angle),ey=-48+17*co(angle)
- arm(x,-48,ex,ey,ex-16*sn(fore),ey+16*co(fore),j<0?shade:cloth)
- }
- if(run)swing(-1)
- if(k==='walk')arm(1,-48,5-10*f,-36,7-18*f,-25,shade)
- if(k==='cart')arm(7,-49,17,-40,30,-45-bob,shade)
- let w=side?12:16
- rect(-w,-56,w*2,34,cloth,3,I,4)
- rect(-w,-55,w*2,6,'#ffb647',0,I,2)
- for(let j of [-1,1]){line('#9ccced',4,j*(w-5),-54,j*(w-7),-43);el(j*(w-7),-43,1.8,1.8,Y,null)}
- rect(-6,-41,13,8,'#244e82',1);line('#96c8d9',1,-4,-39,4,-39)
- rect(-w-1,-31,w*2+2,6,'#71452e');rect(-3,-31,7,6,Y,1)
- line(I,3,-w,-36,-w,-24);el(-w,-36,3,3,'#bcd2df',I,1)
- rect(-w-5,-30,11,14,'#ba6b37');line('#ffd388',2,-w-3,-27,-w+4,-27)
- head(hx,hy,tilt)
- if(run)swing(1)
- else if(k==='walk')arm(-5,-49,-7+15*f,-36,-4+22*f,-25-5*f)
- else if(k==='cart')arm(-5,-49,6,-37-bob,23,-45-bob)
- else if(k==='carry'){
- cargo(23,-40,1.13);arm(-6,-48,1,-27,20,-25);hand(39,-32)
- }else if(work){
- desk(-28-bob)
- local(0,-28-bob,1,()=>{
- if(k==='drone')local(0,-10,.82,()=>uav(0,false))
- else if(k==='invent'){rect(-14,-9,28,9,M);line(I,2,-7,-9,-5,-19,7,-19,10,-10);el(0,-15,6,6,Y);el(0,-15,2,2,I)}
- else{rect(-16,-12,32,12,'#839eac');str('⚙',0,-8,18,I)}
- let twist=sn(t*8)*(k==='invent'?1-idea:1)
- arm(-14,-20,-25,-7,-14,-8)
- let vx=16+twist*2,vy=-17+q*2
- arm(14,-20,28,-8,vx,vy)
- local(8,-9,1,()=>{line(I,5,0,0,13,-15);line('#bdd3db',2,0,0,13,-15);el(13,-15,4,4,'#abc7d3',I,1.5);line(F,2,13,-15,16,-18)},.22*twist)
- hand(vx,vy)
- })
- if(k==='invent'){
- C.save();C.globalAlpha*=idea
- local(32,-101-13*idea+b,.52+.18*idea,()=>{
- el(0,-2,19,19,'#ffcf4940',null)
- for(let i=-1;i<=1;i++){C.save();C.rotate(i*1.1);line('#e59114',2,0,-14,0,-14-4*idea);C.restore()}
- path('M-5 9 C-5 4 -11 4 -11 -3 A11 11 0 1 1 11 -3 C11 4 5 4 5 9Z','#ffdd48')
- line(F,2,-6,-5,-4,-8);line('#995516',1.4,-3,0,0,5,3,0);rect(-5,8,10,6,A)});C.restore()}
+ function table(){if(ctx.canvas.id==="insideArt"&&work)return;p(-15,-10,30,4,'n');p(-14,-9,28,2,'t');p(-14,-9,27,1,'g');for(let x of [-12,9]){p(x,-6,3,6,'n');p(x+1,-6,1,6,'m')}}
+ if(nap){table();arm(-1,4,-12);arm(1,-4,-11);portrait(p,s,0,y,false,false);for(let i=0;i<2;i++)s(15+6*i,-38-6*i+b,['nnnn','..n.','.n..','nnnn']);return}
+ portrait(p,s,0,y,drink,false)
+ if(work){
+ table();arm(-1,-5,-12)
+ if(k==='drone'){drawSwift(C,64,47,.39,'fix',t,'right')}
+ else if(k==='invent'){s(-5,-18,['..n.......','..n....nn.','.nnnnnnnn.','nvvaaaauun','nunnnnnnun','nunghhgnun','nunnnnnnun','.nnnnnnnn.'])
+ if(t%5>1.6&&t%5<3.5)s(10,-48+b,['....g....','g..nnn..g','..ngwgn..','.ngwgggn.','.ngggggn.','..ngggn..','g..nan..g','...nnn...'])}
+ else s(-5,-16,['nnnnnnnnnn','naavvvvvan','nvunnnuvvn','nvunanugvn','nuunnnuuun','nnnnnnnnnn'])
+ let d=R(2*sn(8*t));arm(1,7+d,-15+d)
+ s(4+d,-21+d,['.....n.n','....nana','....naan','...nann.','..nan...','.nan....','nnn.....'])
  }else if(eat){
- arm(-13,-48,-23,-33,-6,-29)
- let x=7-7*sw,y=-39-18*sw
- arm(14,-48,27,-31-8*sw,x+11,y+6)
- line(I,2,x,y,x+20,y+8);line(I,1.6,x,y+2,x+20,y+13)
- if(sn(3*t)>0)el(x,y,4,3,F,I,1)
- el(-3,-38,14,5,F);path('M-19 -38 H13 Q11 -25 3 -25 H-9 Q-17 -25 -19 -38Z','#8ac8e7')
- line(F,2,-16,-34,10,-34);line(I,3,-9,-24,3,-24);hand(-13,-28)
+ arm(-1,-5,-12);arm(1,9-wave,-13-wave)
+ s(-7,-16,['..wwwwwww..','nwwwwwwwwwn','naaaaaaaaan','.nvvvvvvvn.','..nbbbbbn..','...nnnnn...'])
+ for(let j=0;j<9;j++)p(5-wave+j,-17-wave+R(j*.45),1,1,'m')
+ s(3-wave,-17-wave,['www','ww.'])
  }else if(drink){
- let x=15+5.5*sip,y=-44-25*sip,r=-.89*smooth((sw-.47)/.53)
- local(x,y,1,()=>{rect(12,4,10,10,null,4);rect(0,0,15,18,'#78d1cc',3);line(F,2,1,2,14,2)},r)
- arm(-5,-48,8+3*sip,-31-10*sip,x+4*co(r)-11*sn(r),y+4*sn(r)+11*co(r))
- }else if(listen){
- for(let j of [-1,1]){arm(13*j,-48,32*j,-52,24*j-b*2,-73+j*(3+2*b));str('♪',j*42,-82+j*8+4*q,15,D)}
- }else if(sick){
- arm(-14,-48,-21,-32,6,-35);arm(14,-48,19,-29,-4,-30)
- }else if(read){
- const turn=smooth((t%3.6-1.5)/1.15),lift=sn(Math.PI*turn),px=17*co(Math.PI*turn)
- arm(-14,-48,-26,-30,-18,-38,shade)
- arm(14,-48,26,-30,18,-38)
- local(0,-41,1,()=>{
- path('M-20 -10 L0 -5 L20 -10 V10 L0 14 L-20 10Z','#a74e36')
- // Page rises from the inside of the spine, behind both covers.
- path('M0 -5 Q'+(px*.55+9*lift)+' '+(-7-10*lift)+' '+px+' '+(-10-11*lift)+' Q'+(px-6*lift)+' -9 0 7Z',milk,I,1.25)
- path('M-19 -11 Q-7 -11 0 -6 Q7 -11 19 -11 L19 -8 L0 -3 L-19 -8Z',F,I,1.2)
- path('M-20 -8 L0 -3 L20 -8 V10 L0 14 L-20 10Z','#aa5946')
- line('#f7bd75',2,0,-2,0,12);line(milk,1.5,6,0,15,-2)
- hand(-19,5);hand(19,5)
- })
- }else if(trade||k==='remote'){
- let y=read?-43:trade?-35-2*q:-38
- for(let j of [-1,1])arm(j*14,-48,j*23,-29,j*15,y)
- local(0,y,1,()=>{
- if(trade){rect(-15,-7,30,15,'#af794a');str('⚙',0,-1,18,F);speech(45,-72+b*2)}
- if(k==='remote'){rect(-15,-7,30,15,I,5);line(I,2,-10,-6,-14,-14);rect(-7,-4,14,8,A);for(let j of [-1,1])el(j*11,q,2,2,Y,null)}
- })
- if(k==='remote'&&preview)local(49,-88+6*b,.82,()=>uav(t,true))
- }else if(up){
- arm(-6,-49,-19,-37,-13,-29)
- C.save();C.globalAlpha=Math.min(1,Math.max(0,(1-co(t*1.18))-.22));for(let i of [0,1]){let x=39+i*17+7*b,y=-115+i*10+3*b;line(I,2,x,y-3-2*q,x+6,y,x+12,y-3-2*q)}C.restore()
- }else if(k==='greet'){
- arm(-5,-48,22,-49,32+6*sn(t*9),-68+3*q);line(Y,2,42,-72,47,-75);line(Y,2,43,-68,50,-67)
- }else if(k==='talk'){
- arm(-6,-49,4,-33,22+3*q,-37-6*b);speech(45,-99+2*b)
+ arm(-1,3+wave,-12-wave*2);arm(1,9,-13-wave)
+ s(4+wave,-18-wave*2,wave>=3?['.nnn...','nwwann.','nwwwwan','.nwwwan','..naann','...nn..']:['nnnnnn','nwwwan','naaaann','nvvvnnn','nnnnnn'])
+ }else if(k==='read'){
+ arm(-1,-7,-12);arm(1,7,-12);s(-8,-18,['nnnnnn....nnnnnn','nwwwwwnnnnwwwww n'.replace(' ',''),'nwaaawwnnwwaaawn','nwwwwwwnnwwwwwwn','nwaaawwnnwwaaawn','nwwwwwwnnwwwwwwn','nttttttnnttttttn','.nnnnnnnnnnnnnn.'])
+ if(sw>.15&&sw<.85)p(4-wave*2,-19,2,7,'a')
+ }else if(trade){
+ arm(-1,-6,-11);arm(1,9+wave,-14)
+ s(7+wave,-19,['.nnn.','naaan','nanan','naaan','.nnn.']);s(-6,-51+b,['.nnnnnnnnnnn.','nwwwwwwwwwwwn','nwnnwnnwnnwwn','nwwwwwwwwwwwn','.nnnnnnwnnnn.','......nn.....'])
+ }else{
+ arm(-1,-4,-12);arm(1,4,-12);s(-5,-16,['.n......n.','nnnnnnnnnn','naannnnaan','nngnhhngnn','.nnnnnnnn.'])
+ // Only the isolated pose preview owns a prop. Live drones belong to the fleet.
+ if(preview&&k==="remote")drawSwift(C,64+26+wave,62-30-wave*2,.46,"rise",t,"right",sw)
+
  }
- })
+})
+}
 }
 
-
- ctx.save();ctx.translate(x,y);ctx.scale(height/114,height/114);ctx.lineCap=ctx.lineJoin='round'
- girl(k,t,face,loaded);ctx.restore()
-}
 function navigation(host,api){
  const actor=api.actor
  const anchor=typeof host.sidebar==='string'?document.querySelector(host.sidebar):host.sidebar
@@ -1464,7 +1452,7 @@ function navigation(host,api){
  extra.innerHTML='<canvas width=620 height=310></canvas><div id=poses class=gridMenu></div><p id=dirs></p>'
  const ctx=extra.querySelector('canvas').getContext('2d')
  let clip='cart',face='right',load=true
- function choose(id){clip=id;start=performance.now();for(let b of q('poses').children)b.setAttribute('aria-pressed',String(b.textContent===clips[id]));q('dirs').hidden=!['walk','rush','cart','carry'].includes(id)}
+ function choose(id){clip=id;start=performance.now();for(let b of q('poses').children)b.setAttribute('aria-pressed',String(b.textContent===clips[id]));q('dirs').hidden=!['idle','walk','rush','cart','carry'].includes(id)}
  for(const [id,name] of Object.entries(clips))btn(q('poses'),name,()=>choose(id))
  for(const [id,name] of Object.entries({up:'背面',down:'正面',left:'朝左',right:'朝右'}))btn(q('dirs'),name,()=>face=id)
  btn(q('dirs'),'空车 / 满车',()=>load=!load)
@@ -1474,6 +1462,7 @@ function navigation(host,api){
  }
  }
  for(const [id,name] of Object.entries(names))if(!host.player||!['manage','status','analysis'].includes(id))btn(q('menu'),host.player&&id==='orders'?'我的订单':name,()=>show(id))
+ btn(q('menu'),'无人机动作',swiftStage)
  if(host.follow){btn(q('menu'),'跟随角色',()=>host.follow(ID));btn(q('menu'),'跟随无人机',()=>host.follow(ID,'drone'))}
  if(!host.onStep)btn(q('menu'),'推进 30 分钟',()=>{api.step();update()})
  q('env').textContent=host.options?.wallet?'社区钱包已接入':host.options?.storageKey?'本机自动保存 · 试用钱包':'本地试用钱包 · 存档由社区管理'
@@ -1603,15 +1592,15 @@ function analysis(){
  let html=''
  if(tab==='analysis')html=analysis();else if(tab==='orders'){
  let scope=$('scope').selectedIndex,query=$('search').value.trim()
- html=x.orders.filter(j=>(!scope||scope===1&&!j.end||scope===2&&j.end||scope===3&&j.status==='待结算')&&('#'+j.id+' '+who(j.buyer)+j.name+route(j.path)).includes(query)).map(j=>`<section><div class=row><b>#${j.id}　${safe(j.name)}</b> ${safe(j.type)} <strong class=end>${safe(j.status)} · ${j.fee} 币</strong></div>${safe(who(j.buyer))}　/　${safe(route(j.path))}<br>${safe(j.info)}<br>${extras(j)}<small>提交 ${clock(j.created)}　接单 ${clock(j.start)}　截止 ${clock(j.due)}${j.end?'　交付 '+clock(j.end):''}</small><br>${j.paid!=null?'预付 '+j.paid+' 币　':''}${j.refund?'差额 '+j.refund+' 币　':''}${j.progress}%<progress value="${j.progress}" max=100></progress></section>`).join('')
+ html=x.orders.filter(j=>(!scope||scope===1&&!j.end||scope===2&&j.end||scope===3&&j.status==='待结算')&&('#'+j.id+' '+who(j.buyer)+j.name+route(j.path)).includes(query)).map(j=>`<section><div class=row><b>#${j.id}　${safe(j.name)}</b> ${safe(j.type)} <strong class=end>${safe(j.type==='合同'&&j.end&&j.status!=='待结算'&&j.fee>0?j.status+' · 已自动结款':j.status)} · ${j.fee} 币</strong></div>${safe(who(j.buyer))}　/　${safe(route(j.path))}<br>${safe(j.info)}<br>${extras(j)}<small>提交 ${clock(j.created)}　接单 ${clock(j.start)}　截止 ${clock(j.due)}${j.end?'　交付 '+clock(j.end):''}</small><br>${j.paid!=null?'预付 '+j.paid+' 币　':''}${j.refund?'差额 '+j.refund+' 币　':''}${j.progress}%<progress value="${j.progress}" max=100></progress></section>`).join('')
  }else if(tab==='wallet'){
  let r=wallets[+$('wallet').value],list=x.ledger.filter(e=>e.id===r.id)
  const sum=sign=>+list.reduce((v,e)=>v+Math.max(0,sign*e.delta),0).toFixed(2)
  html='<section><b>余额 '+api.amount(r.id)+' 币</b>　收入 +'+sum(1)+'　支出 −'+sum(-1)+'</section>'+list.map(e=>'<section><b>'+(e.delta>0?'+':'')+e.delta+' 币</b>　'+safe(e.note)+'<br><small>'+clock(e.minute)+'　对方 '+safe(who(e.other))+'　余额 '+e.balance+'</small></section>').join('')
  }else{
- html='<section>'+(x.notice?'<small>最近交易提示 · '+safe(x.notice)+'</small><br>':'')+'飞行速度 '+x.speed.toFixed(1)+' km/h · 高耗能 '+(2*x.speed).toFixed(1)+' km/h · 载重 '+x.capacity.toFixed(1)+' kg<br><b>'+safe(s.action)+'</b>　'+safe(s.location)+'<br>连续工作 '+x.work+' 小时 · 本日进餐 '+x.meals+' / 2 · 睡眠 '+x.sleep+' 小时<br>零件 '+s.parts+' · 旧件 '+s.scrap+' · 再生 '+s.recycled+' · '+(x.supply?'补货 '+clock(x.supply):'暂无补货')+'<br>研发 ×'+x.boost+' · 试制 '+x.study+' / 2 · 逾期 '+x.late+' 单</section><div class=grid>'+[['体力',s.energy],['健康',s.health],['情绪',s.mood],['饱腹',x.hunger],['饮水',x.water],['研发经验',s.xp],['机队规模',s.drones.length,5],['性能研发',s.performance]].map(a=>meter(...a)).join('')+'</div>'
+ html='<section>'+(x.notice?'<small>最近交易提示 · '+safe(x.notice)+'</small><br>':'')+'飞行速度 '+x.speed.toFixed(1)+' km/h · 高耗能 '+(2*x.speed).toFixed(1)+' km/h · 载重 '+x.capacity.toFixed(1)+' kg<br><b>'+safe(s.action)+'</b>　'+safe(s.location)+'<br>连续工作 '+x.work+' 小时 · 本日进餐 '+x.meals+' / 2 · 睡眠 '+x.sleep+' 小时<br>零件 '+s.parts+' · 旧件 '+s.scrap+' · 再生 '+s.recycled+' · '+(x.supply?'补货 '+clock(x.supply):'暂无补货')+'<br>研发 ×'+x.boost+' · 试制 '+x.study+' / 2 · 逾期 '+x.late+' 单</section><section><b>小鸟胃 · 饱腹效率 ×'+x.satietyRate+'</b><br>每餐 '+x.mealPortion+' 份 · 饱腹 +'+x.mealSatiety+'（上限 100）<br>今日已吃 '+x.foodToday+' 份 · 两餐共 1.6 份</section><div class=grid>'+[['健康值',s.Health],['体力值',s.Energy],['饱腹值',s.Satiety],['心情值',s.Mood],['饮水',x.water],['研发经验',s.xp],['机队规模',s.drones.length,5],['性能研发',s.performance]].map(a=>meter(...a)).join('')+'</div>'
  html+=x.air.map((d,i)=>'<section><b>无人机 '+(i+1)+'　'+d.status+'</b>　'+d.mode+'　电量 '+Math.round(d.battery)+'%　耐久 '+d.hp+'<br>累计 '+d.km+' km · 签收 '+d.count+' 趟 · 运费 '+d.income+' 币 · 检修 '+d.repairs+' 次<br>载货 '+d.load+' kg · '+(d.eta?'任务 '+(d.order?'#'+d.order:'午餐')+' · '+d.eta+' 分钟后返航完成':'约可飞 '+d.trips+' 趟（按每趟 10 电）')+(d.route?'<br>'+safe(d.cityWeek?'维修铺 → 大城市 → 维修铺':route(d.route))+'　航程 '+d.progress+'%':'')+'</section>').join('')
- html+='<section>居民好感度<br>'+x.people.slice(1).map((n,i)=>safe(n)+' '+x.friend[i+1]).join('　')+'</section><section>近期记录<br>'+x.history.map(a=>safe(a.join(' '))).join('<br>')+'</section>'
+ html+='<section><b>资金 '+s.Money+' 币</b> · 合同累计到账 '+x.contractIncome+' 币（'+x.contractCount+' 单）<br>'+safe(x.contractNote||'')+'</section><section>居民好感度<br>'+x.people.slice(1).map((n,i)=>safe(n)+' '+x.friend[i+1]).join('　')+'</section><section>近期记录<br>'+x.history.map(a=>safe(a.join(' '))).join('<br>')+'</section>'
  }
  if(html!==el.last){$('feed').innerHTML=html||'<section>暂无匹配记录</section>';el.last=html}
  }
@@ -1628,7 +1617,7 @@ function residentPage(host,actor,resident,labels){
  const timer=setInterval(page.refresh,500)
  return ()=>{clearInterval(timer);host.replaceChildren()}
 }
-const pkg=root.BirdMechanic={caption,renderActor,clips,navigation,gear,residentPage,counter,cfg,create,draw,model,mount,wear:W,boxes}
+const pkg=root.BirdMechanic={drawSwift,airClips,swiftStage,dockPose,caption,renderActor,clips,navigation,gear,residentPage,counter,cfg,create,draw,model,mount,wear:W,boxes}
 function connect(host){if(host)mount(host)}
 if(root.addEventListener)root.addEventListener('halfsky:host',e=>connect(e.detail))
 const manual=root.document?.currentScript?.hasAttribute('data-manual')
@@ -1646,7 +1635,7 @@ const V=(...v)=>new T.Vector3(...v),group=(p,x,y,z)=>({position:V(x,y,z),rotatio
 
 let seed=97;function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
 let yaw=.39,pitch=.63,zoom=1,center=V(0,3,0),size=35,tags=true,paused=false,speed=1
-function homeView(){trackAir=follow=false;zoom=1;center=V(0,0,.9)}
+function homeView(){rooms.exit();trackAir=follow=false;zoom=1;center=V(0,0,.9)}
 const roles=Array.from({length:11},(_,i)=>i===7?'机械维修师':''),homes=roles.map((_,i)=>i===2?'港口驿站':String(i+1).padStart(2,'0')+'号宅'),jobs=['规划站','教堂','剧场','杂货铺','失味食堂','杂货铺','执法岗','维修厂','修理铺','剧场','牧场'],types=['无人机站','温室','露天舞台','花圃','风车','旧书屋','茶馆','球场','牛奶亭','菜园'],clients=['维修师','牧人','驻唱歌手','教皇','牧人','店主','失味食堂','居民','牧人','修理匠']
 const data=[['维修厂',null,'规划站','剧场',null,'修理铺','执法岗'],[null,'失味食堂','杂货铺',null,'药草园',null,null],[...homes.slice(0,3),'教堂',...homes.slice(3,6)],[homes[6],homes[7],null,homes[8],homes[9],null,homes[10]],[null,'牧场',null]]
 const lots=[],models={},moves=[],slabs=[],mill=[],pickables=[],markers=[],links=[],P=[],G=[]
@@ -1719,7 +1708,7 @@ can.onpointerup=e=>{if(!down)return;let d=down;down=null
 if(drag){let l=ground(e),from=find(drag);if(hp&&!busy&&legal(l,drag)&&from!==l){from.names.splice(from.names.indexOf(drag),1);l.names.push(drag);place();replan();msg(drag+' 已搬迁，路线已更新。')}else msg('未搬迁。请拖到同区其他地块。');drag=null;markers.forEach(a=>a.visible=false);return}
 if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)return
 if(build)return start(ground(e),$('orders').value)
-if(d.q?.st)shift(moves.indexOf(d.q.st));else if(d.q?.person!=null)select(d.q.person);else if(d.q?.name)msg(d.q.name+'　'+find(d.q.name).names.join(' / '))}
+if(d.q?.st)shift(moves.indexOf(d.q.st));else if(d.q?.inside&&rooms.floor()>=0)rooms.start(rooms.floor(),true);else if(d.q?.person!=null)select(d.q.person);else if(d.q?.name===homes[7]||d.q?.name==='维修厂')rooms.start(d.q.name===homes[7]?0:2);else if(d.q?.name)msg(d.q.name+'　'+find(d.q.name).names.join(' / '))}
 can.onpointercancel=()=>{down=drag=null;modeOff()}
 can.onwheel=e=>{e.preventDefault();zoom=Math.min(7,Math.max(.5,zoom*Math.exp(-e.deltaY*.001)))}
 function displayPoint(f){
@@ -1730,8 +1719,24 @@ function displayPoint(f){
  }
  return p
 }
+function occupiedBuilding(){
+ if(mech.trip()||pilot.next!==null||pilot.path.length||['walk','rush','cart','carry','greet','talk'].includes(actual))return null
+ const name=stops[mech.where()],lot=find(name)
+ return lot&&pilot.at===lot.door&&pilot.target===name?lot:null
+}
+let roofFace
+function roofBadge(){
+ if(!roofFace){
+  roofFace=document.createElement('canvas');roofFace.width=28;roofFace.height=22
+  BirdMechanic.renderActor(roofFace.getContext('2d'),14,41,41,'idle',0,'down')
+ }
+ rect(-17,-15,34,29,F,6,I,2)
+ C.fillStyle=I;C.fillRect(-5,14,10,2);C.fillRect(-3,16,6,2);C.fillRect(-1,18,2,2)
+ C.fillStyle=F;C.fillRect(-3,13,6,2);C.fillRect(-1,15,2,2)
+ C.drawImage(roofFace,-14,-11)
+}
 function labels(){let used=[];for(let f of folk){
-let a=f.label;let [x,y]=screen(displayPoint(f).add(V(0,0,0.22)));y+=23;while(used.some(v=>Math.abs(v[0]-x)<62&&Math.abs(v[1]-y)<23))y+=23;used.push([x,y]);a.style.display=tags&&health(f)&&!edit&&!build?'block':'none';a.className='tag'+(selected===f.i?' focus':'');if(f.i===7)a.className+=' blue';a.style.left=x+'px';a.style.top=y+'px'}
+let a=f.label;let [x,y]=screen(displayPoint(f).add(V(0,0,0.22)));y+=23;while(used.some(v=>Math.abs(v[0]-x)<62&&Math.abs(v[1]-y)<23))y+=23;used.push([x,y]);a.style.display=tags&&health(f)&&!edit&&!build&&!(f===pilot&&occupiedBuilding())?'block':'none';a.className='tag'+(selected===f.i?' focus':'');if(f.i===7)a.className+=' blue';a.style.left=x+'px';a.style.top=y+'px'}
 }
 const pilot=folk[0],stops=['维修厂','失味食堂','牧场','教堂','修理铺','规划站','剧场','执法岗','剧场','旧码头','杂货铺',homes[7]]
 const pad=i=>P[dest(stops[i])].clone(),routeText=p=>p.map(i=>stops[i]).join(' → ')
@@ -1790,6 +1795,7 @@ function start7(){
 
  log7('维修厂开门 · 个人试跑开始',[7],'社区')
 }
+function roomTime(minute){return 'D'+(1+Math.floor(minute/1440))+' · '+String(Math.floor(minute/60)%24).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')}
 function miNow(){return Math.floor(tickStart+Math.min(1,elapsed/beat)*30)}
 let rainSolo=false,lastAction='',lastStop=''
 function tickEvents(){
@@ -1799,11 +1805,11 @@ function tickEvents(){
 const profiles=[{id:'tester',name:'试用账户',friendIndex:1,equipment:[{id:'scale',name:'电子秤',durability:65,weightKg:.5}]},{id:'grocer',name:'杂货铺账户',friendIndex:10},{id:'halfsky.mechanic',name:'机械维修师'}]
 let clinic=0
 const prices={普通餐:['测试商户',6],高级餐:['测试商户',20],饮料:['测试商户',2],书籍:['测试商户',4],音乐节目:['测试商户',2],治疗:['测试商户',4]}
-let mech=BirdMechanic.create({minute:600,weekly:false,live:true,grocer:'grocer',initialBalances:{tester:100,grocer:100},onLog:x=>log7(x),onTransfer:wallets7,requestDoctor(){clinic=3},offer(item){let a=prices[item];if(a)return {seller:a[0],price:a[1]}},coords:i=>{let p=pad(i);return [p.x*25.2,p.z*20]},onSettle:r=>{
+let mech=BirdMechanic.create({minute:600,weekly:true,live:true,grocer:'grocer',initialBalances:{tester:100,grocer:100},onLog:x=>log7(x),onTransfer:wallets7,requestDoctor(){clinic=3},offer(item){let a=prices[item];if(a)return {seller:a[0],price:a[1]}},coords:i=>{let p=pad(i);return [p.x*25.2,p.z*20]},onSettle:r=>{
  if(r.asset===oven.id)oven.d=r.after
  $('receipt').textContent='#'+r.order+' '+(r.path?routeText(r.path)+' ':'')+(r.asset?'维修交付':r.late?'超时签收':'已签收')+'　+'+r.fee+' 币'
 }}),oven=BirdMechanic.wear.attach('breakfast.oven',4,'烤箱',2,'次',50)
-let intro=2.4,ms=mech.state(),elapsed=0,beat=6,trackAir=false,airText='',trace=[],flightCam=V(),tickStart=600
+let airFocus=0, intro=2.4,ms=mech.state(),elapsed=0,beat=6,trackAir=false,airText='',trace=[],flightCam=V(),tickStart=600
 pilot.at=dest('维修厂');pilot.o.position.copy(P[pilot.at]);pilot.target='维修厂';pilot.wait=0;pilot.o.rotation.y=.38
 function aim(){
  if(patient===7)return
@@ -1813,7 +1819,7 @@ function aim(){
 }
 function pilotStep(){
  tickStart=ms.minute;ms=mech.step();trace=mech.traces();elapsed=0
- pilot.energy=Math.ceil(ms.energy/10);pilot.meal=Math.ceil(mech.food()/10);pilot.hp=Math.max(1,Math.ceil(ms.health/10))
+ Object.assign(pilot,{Health:ms.Health,Energy:ms.Energy,Satiety:ms.Satiety,Mood:ms.Mood,Money:ms.Money,Affinity:ms.Affinity,energy:ms.Energy,meal:ms.Satiety,hp:ms.Health})
  aim()
 if(ms.waitingForDoctor&&--clinic<=0){ms=mech.heal(40);clinic=3}
 }
@@ -1839,42 +1845,61 @@ function field(dt){
  const flights=mech.air()
  const phase=Math.min(29.999,elapsed/beat*30)
  airText=''
+ if(hangar.length>ms.drones.length)hangar.length=ms.drones.length
  while(hangar.length<ms.drones.length)hangar.push(buildUAV())
- hangar.forEach(({o,props,parcel},i)=>{
- let f=flights[i],base=pad(0).add(V(.84+i*.78,1.04,.15)),position=base.clone(),status='待命'
- parcel.visible=false
- if(waiting&&f&&f.cityWeek)status='准备外销';else if(waiting&&f)status='准备 · '+routeText([f.from,f.to])
- else if(f){
- let t=f.age+phase%1,sign=f.sign,from=pad(f.from).add(V(0,1.12,0)),to=f.cityWeek?V(-15,1.12,2):pad(f.to).add(V(0,1.12,0))
- let returnTrip=t>=sign,loading=t<f.a+4
- let start=loading?base:returnTrip?to:from,end=loading?from:returnTrip?base:to
- let k=T.MathUtils.clamp((t-(loading?0:returnTrip?sign:f.a+4))/Math.max(1,loading?f.a:returnTrip?f.r:f.b),0,1)
- let u=T.MathUtils.smoothstep(k,.16,.84)
- position.lerpVectors(start,end,u)
- let lift=Math.max(start.y,end.y,10.6)+.4*i
- position.y+= (lift-position.y)*Math.min(1,k*5,(1-k)*5)
- if(k<1)o.rotation.y=Math.atan2(end.x-start.x,end.z-start.z)
- parcel.visible=!loading&&!returnTrip
- status=f.cityWeek?(returnTrip?'城外返航':'外销 '+f.pieces+' 件'):(f.fast?'加速 · ':'')+(returnTrip?'返航':(loading?'取件 ':'派送 ')+routeText([f.from,f.to]))
- }else o.rotation.y=.35
- position.y+=.06*Math.sin(time*4+i);o.position.copy(position)
- props.forEach((p,n)=>p.rotation.y+=dt*(n%2?1:-1)*(f?29:13))
- if(!i){flightCam.copy(position);airText=status}
- })
-
+   const focus=Math.max(0,flights.findIndex(Boolean))
+  hangar.forEach(({o,parcel},i)=>{
+   let f=flights[i],d=ms.drones[i],base=pad(0).add(V(.38+i*.21,0,.08))
+   let v=hangar[i],now=(ms.minute-30+phase),dock=BirdMechanic.dockPose(d,now)
+   v.out=false;v.clip=dock;v.alt=0;v.dir='down';v.phase=0;parcel.visible=false
+   let status=BirdMechanic.airClips[dock]+' · 店内'
+   if(!f)o.position.copy(base)
+   else{
+    const age=f.age+phase%1,returning=age>=f.sign,approach=age<f.a,pickup=age>=f.a&&age<f.a+4
+    const from=f.from===0?base:pad(f.from),to=f.cityWeek?V(-15,0,2):f.to===0?base:pad(f.to)
+    const start=returning?to:approach?base:from,end=returning?base:approach?from:to
+    const clamp=x=>Math.max(0,Math.min(1,x))
+    let q=clamp((age-(returning?f.sign:approach?0:f.a+4))/Math.max(1,returning?f.r:approach?f.a:f.b))
+    let dx=end.x-start.x,dz=end.z-start.z
+    v.dir=Math.abs(dx)>Math.abs(dz)?dx>0?'right':'left':dz<0?'up':'down'
+    let clip=returning?'return':approach?'fly':f.fast?'dash':'carry',a=q,alt=1
+    const depart=!returning&&!approach,drop=depart&&age>=f.sign-2
+    if(waiting){clip=intro>1?'scan':'spin';a=intro>1?1-(intro-1)/1.4:1-intro;alt=0;q=0}
+    else if(pickup){const step=(age-f.a)/4;clip=step<.18?'hover':step<.6?'pick':'lock';a=step<.18?step/.18:step<.6?(step-.18)/.42:(step-.6)/.4;alt=.44}
+    else if(drop){a=age-(f.sign-2);clip=a<1?'drop':'sign';a%=1;alt=.44}
+    else if(q<.2){
+     const first=approach
+     clip=first&&q<.04?'spin':!first&&q<.065?'turn':'rise'
+     a=clip==='spin'?q/.04:clip==='turn'?q/.065:clamp((q-(first?.04:.065))/(first?.16:.135))
+     alt=first?(clip==='spin'?0:a):.44+.56*q/.2
+    }else if(q>.8){
+     a=(q-.8)*5
+     if(returning){clip=a<.72?'land':'fold';alt=Math.max(0,1-a/.72);a=clip==='fold'?(a-.72)/.28:a/.72}
+     else{clip='hover';alt=1-.56*a}
+    }
+    if(f.aborted){clip='return';let t0=v.cancelAt??(v.cancelAt={point:o.position.clone(),age});o.position.lerpVectors(t0.point,base,clamp((age-t0.age)/Math.max(1,f.t-t0.age)))}
+    else{o.position.lerpVectors(start,end,T.MathUtils.smoothstep(q,.18,.82));v.cancelAt=null}
+    v.out=true;v.clip=clip;v.phase=clamp(a);v.alt=alt
+    parcel.visible=!f.aborted&&depart&&!pickup&&!drop
+    status=BirdMechanic.airClips[clip]+' · '+(returning?'返回维修店':f.cityWeek?'城外 '+f.pieces+' 件':routeText([f.from,f.to]))
+   }
+   if(i===focus){flightCam.copy(o.position);airText=status;airFocus=i}
+  })
 
 }
+
 function showPilot(){ms=mech.state();
  const j=mech.trip()
  const progress=j?((handling?(j.stage?'卸货':'装货'):j.stage?(j.cart?'推车送货':'抱箱送货'):(j.cart?'空车取货':'步行取货'))+' · '+j.kg+' kg · '+routeText(j.path)):''
- const d=ms.drones[0],minute=Math.floor(tickStart+Math.min(elapsed/beat*30,30))
- $('clockM').textContent='D'+(1+Math.floor(minute/1440))+' · '+String(Math.floor(minute/60)%24).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')
+ const d=ms.drones[airFocus]||ms.drones[0],minute=Math.floor(tickStart+Math.min(elapsed/beat*30,30))
+ $('clockM').textContent=roomTime(minute)
  $('pilotStatus').textContent=(patient===7?'教堂治疗':progress||ms.action.replace(/([0-9]+) *步/,(_,v)=>v*30+' 分钟'))+'　·　'+ms.money+' 币'
- $('airStatus').textContent='01　'+airText+'　电量 '+Math.round(d.charge)+'　耐久 '+d.durability
+ $('airStatus').textContent=String(airFocus+1).padStart(2,'0')+'　'+airText+'　电量 '+Math.round(d.charge)+'　耐久 '+d.durability
+ $('mealStatus').textContent='小鸟胃 · 饱腹 '+ms.Satiety+'/100 · 今日已吃 '+ms.foodToday+' 份'
  $('inventory').textContent='零件 '+ms.parts+' · 旧件 '+ms.scrap+' · 研发 '+ms.xp+' · 机队 '+ms.drones.length
  $('tickets').textContent=ms.orders.map(q=>q.name+(q.path?' '+routeText(q.path):'')+' '+q.fee+'币').join('　')||'暂无待办'
 }
-function locateM(air=false){select(7);trackAir=air;follow=!air;zoom=air?2.5:3.2;pitch=.57;yaw=.21}
+function locateM(air=false){rooms.exit();select(7);trackAir=air;follow=!air;zoom=air?2.5:3.2;pitch=.57;yaw=.21}
 for(let key of ['fromStop','toStop'])$(key).innerHTML=stops.map((n,i)=>i===6?'':'<option value="'+i+'">'+n+'</option>').join('')
  $('fromStop').value=9;$('toStop').value=10
  function customShip(){
@@ -1891,7 +1916,7 @@ function issue(kind){
  ms=mech.state();showPilot()
  if(kind!=='old')msg('已排入维修师日程 · '+(paused?'点继续运行':'随港口时间推进'))
 }
-const clips={cart:'推车送大件',carry:'双手抱箱',walk:'步行',rush:'小跑赶路',repair:'维修设备',drone:'检修无人机',remote:'遥控派飞',invent:'拼装小发明',sky:'发呆观鸟',nap:'打盹',sleep:'睡觉',eat:'端碗吃饭',drink:'喝水',listen:'听音乐剧',read:'翻书',sick:'身体不适',trade:'交换旧件',...{"greet":"擦肩招呼","talk":"交谈","passItem":"递接物品","checkItem":"指认核对","teamLift":"双人搬运","inspect":"演示验收","stop":"受惊拦停","yieldWay":"让行改道","decline":"拒绝委托","treat":"接受治疗"}}
+const clips={idle:'待机',cart:'推车送大件',carry:'双手抱箱',walk:'步行',rush:'小跑赶路',repair:'维修设备',drone:'检修无人机',remote:'遥控派飞',invent:'拼装小发明',sky:'发呆观鸟',nap:'打盹',sleep:'睡觉',eat:'端碗吃饭',drink:'喝水',listen:'听音乐剧',read:'翻书',sick:'身体不适',trade:'交换旧件',...{"greet":"擦肩招呼","talk":"交谈","passItem":"递接物品","checkItem":"指认核对","teamLift":"双人搬运","inspect":"演示验收","stop":"受惊拦停","yieldWay":"让行改道","decline":"拒绝委托","treat":"接受治疗"}}
 const perform=()=>{}
 let actionStart=0;let lastFoot=pilot.o.position.clone(),heldLoad='',actual='',lastState='',spin=0
 function animatePilot(dt){
@@ -1916,7 +1941,7 @@ function animatePilot(dt){
  /看云|观鸟/.test(a)?'sky':
  /交换/.test(a)?'trade':
 
- /无人机|派飞|调度|签收/.test(a)||airText!=='待命'?'remote':'sky')
+ /无人机|派飞|调度|签收/.test(a)||ms.drones.some(d=>d.flying)?'remote':/发呆/.test(a)?'sky':'idle')
  if(!moving&&!heldLoad)pilot.o.rotation.y+=Math.atan2(Math.sin(.4-pilot.o.rotation.y),Math.cos(.4-pilot.o.rotation.y))*Math.min(1,dt*6)
  if(pilot.next!=null&&pilot.cross?.s&&heldLoad==='cart'){
  let v=P[pilot.next].clone().sub(P[pilot.at]);pilot.o.rotation.x=-Math.atan2(v.y,Math.hypot(v.x,v.z))
@@ -1924,8 +1949,8 @@ function animatePilot(dt){
  if(actual!==k)actionStart=time;actual=k;perform(k,time,dist,dt);$('liveClip').textContent=clips[k]
 }
 const paired=["greet","talk","passItem","checkItem","teamLift","inspect","stop","yieldWay","decline","treat"];let viewDir='right',viewLoaded=true,preview='',pt=0,az=1
-function previewMotion(n){
- $('angles').hidden=!['cart','carry','walk','rush'].includes(n);$('emptyCart').hidden=n!=='cart'
+function previewMotion(n){if(n)rooms.exit();
+ $('angles').hidden=!['idle','cart','carry','walk','rush'].includes(n);$('emptyCart').hidden=n!=='cart'
  if(!n){preview='';$('liveClip').textContent=clips[actual];$('movesPanel').open=false;$('studio').hidden=true;view.classList.remove('studying');return}
  $('movesPanel').open=true;$('liveClip').textContent=clips[n];preview=n;pt=0;az=1;$('studio').hidden=false;view.classList.add('studying')
  $('stageTitle').textContent=clips[n];$('viewpoint').value=az
@@ -1955,547 +1980,10 @@ function grid(step,paint){
 function cargo(x,y,k){local(x,y,k,()=>grid(2,(p)=>{
  p(-8,-7,16,14,I);p(-7,-6,14,12,'#b86539');p(-7,-6,12,10,'#e99b4b');p(-7,-6,14,2,'#ffda89');p(-7,-4,14,1,'#914531');p(-2,-6,3,6,F);p(-6,2,4,1,I)
 }))}
-function uav(t,parcel){
- if(parcel)cargo(0,14,.74)
- grid(2,p=>{for(let a of [-9,9]){
- let r=[6,4,2,5][Math.floor(t*25)%4]
- p(a-r,-8,r*2,2,I);p(a-r+1,-8,r*2-2,1,'#a1f8fe');p(a-2,-6,4,5,I);p(a-1,-6,2,3,A);p(a<0?-9:4,-3,6,2,I);p(a<0?-7:6,2,2,3,I)}
- p(-8,-3,16,6,I);p(-6,-5,12,9,I);p(-5,-4,10,7,F);p(-7,-2,14,4,F);p(-5,-2,10,5,D);p(-4,-2,8,4,I);for(let x of [-3,1])p(x,-1,2,2,'#65fffc');p(-1,-5,2,1,Y)})
-}
+
 function girl(k,t,face='right',loaded=true,still=false){
- const dst=C,buf=window.pixelBird||(window.pixelBird=document.createElement('canvas')),s=.32
- if(buf.width!==174){buf.width=174;buf.height=132}
- C=buf.getContext('2d',{willReadFrequently:true});C.resetTransform();C.clearRect(0,0,174,132);C.save()
- try{
- C.translate(77,104);C.scale(s,s);C.lineCap=C.lineJoin='round';pose(k,Math.floor(t*48)/48,face,loaded,still)
- let im=C.getImageData(0,0,174,132),v=im.data
- for(let i=0;i<v.length;i+=4){if(v[i+3]<100){v[i+3]=0;continue}
- v[i+3]=255
- let key=(v[i]>>3)*1024+(v[i+1]>>3)*32+(v[i+2]>>3),cache=buf.cache||(buf.cache=[]),col=cache[key]
- if(!col){const palette=buf.palette||(buf.palette='f63546 23213f 22386b 28529a 357ada 63b3ff b7e8ff fff6de 8fbade 88cb81 ffdab0 559568 e99a70 ed8066 ffc354 b7643b 743f38 33577d 5389a5 1c304f 528caa 835351 ffdab0 e99a70 ff5466 ffa134 ffe657 69db76 4bb9ff a276ed 151631 45baff 2184ee ff263d b81844 20396c 305ca3 437fc6 75bbeb afedff 98c2e4 191c39 ffdfbc 79b780 61fff1 255647 adfa60 ffb647 ee7969 243653 143878 175dcc 4691ff 82ddff ffffea 9bc6d9 ffdca6 ffab89 e28251 974428 703732 3e73a3 254a71 ffc04c 67ac81 a4d779 478688 d9503c ffed85 866351 586372 b5ebff'.split(' ').map(h=>h.match(/../g).map(s=>parseInt(s,16))))
- let min=Infinity;for(let rgb of palette){let dist=(rgb[0]-v[i])**2+(rgb[1]-v[i+1])**2+(rgb[2]-v[i+2])**2;if(dist<min){min=dist;col=rgb}}cache[key]=col}
- v[i]=col[0];v[i+1]=col[1];v[i+2]=col[2]}
- C.putImageData(im,0,0)
- }finally{C.restore();C=dst}
- C.save();C.imageSmoothingEnabled=false;C.drawImage(buf,-77/s,-104/s,174/s,132/s);C.restore()
+ BirdMechanic.renderActor(C,0,0,114,k,t,face,loaded,!!preview,still)
 }
-
-
-
-
-
-function pose(k,t,face='right',loaded=true,still=false){
- if(face==='left')return local(0,0,1,()=>{C.scale(-1,1);pose(k,t,'right',loaded,still)})
- if(still)t=0
- const b=sn(2.5*t),q=sn(5*t),co=Math.cos,side=['walk','rush','cart','carry','sky','drink','greet','talk'].includes(k),work=['repair','drone','invent'].includes(k),moving=['walk','rush','cart','carry'].includes(k),run=k==='rush',a=t*(run?12:k==='cart'?6.5:8),f=sn(a),sick=k==='sick',sleep=k==='sleep',nap=k==='nap',up=k==='sky',listen=k==='listen',eat=k==='eat',drink=k==='drink',read=k==='read',trade=k==='trade',u=(1-co(t*1.25))/2,reach=0,sw=(1-co(t*3))/2,bl=t%4.1<.135
- const cloth='#305ca3',shade='#20396c',boot='#191c39',milk='#ffe9bd'
- const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)}
- const sip=smooth(sw*1.28),idea=smooth((t%5-1.55)/.62)*(1-smooth((t%5-3)/.75))
- function limb(x,y,e,h,v,w,d=10,color=cloth){d+=1.5;
-  line(I,d+5,x,y,e,h,v,w);line(color,d,x,y,e,h,v,w)
- }
- function hand(x,y,r=4.45){local(x,y,1,()=>grid(3.45,p=>{p(-2,-2,5,5,I);p(-1,-1,3,3,S);p(-1,1,3,1,R)}))}
- function arm(x,y,e,h,v,w,c=cloth){
-  limb(x,y,e,h,v,w,9,c)
-  let ang=Math.atan2(w-h,v-e)
-  local(v,w,1,()=>rect(-8,-5.2,5,10.4,shade,1,I,1.1),ang)
-  hand(v,w)
- }
- const dyes={n:'#23213f',d:'#22386b',b:'#28529a',c:'#357ada',h:'#63b3ff',l:'#b7e8ff',w:'#fff6de',a:'#8fbade',f:sick?'#88cb81':'#ffdab0',s:sick?'#559568':'#e99a70',p:'#ed8066',g:'#ffc354',t:'#b7643b',m:'#743f38',u:'#33577d',v:'#5389a5',i:'#1c304f',j:'#528caa',z:'#835351'}
-const frame=still?0:Math.floor(t*(run?16:k==='cart'?8:10))%8
-function paintAt(x,y,fn){
- let m=C.getTransform(),sx=Math.sign(m.a),ox=Math.round(m.e+x*m.a),oy=Math.round(m.f+y*m.d)
- C.save();C.resetTransform()
- function p(i,j,w,h,c){C.fillStyle=dyes[c];C.fillRect(ox+sx*i,oy+j,w*sx,h)}
- function stamp(i,j,rows){for(let row of rows){let xx=i;for(let c of row){if(c!=='.')p(xx,j,1,1,c);xx++}j++}}
- fn(p,stamp);C.restore()
-}
-function locks(p,stamp,x,y,profile,back){
- const flow=still?0:[0,0,1,1,0,0,-1,-1][frame]
- for(let j=0;j<14;j++){
- let shift=Math.round((moving?flow:sn(t*2)*.5)*j/14)-(profile?Math.floor(j*(run?.55:.18)):0)
- let span=profile?4:6
- for(let u=-span;u<span;u++){
- const edge=Math.min(u+span,span-1-u)
- let tip=edge<2?11+edge:u<0?14:13
- if(j>=tip)continue
- let col=j>=tip-2||edge===0||(u===-1&&j>9)?'d':'b'
- p(x+u+shift-(profile?4:0),y+j,1,1,col)
- }}
-}
-function longHair(back=false){if(!back)paintAt(0,0,(p,s)=>locks(p,s,0,-23,side&&face!=='down',false))}
-function portrait(p,stamp,x,y,profile,back){
- const a=(i,j,rows)=>stamp(x+i,y+j,rows)
- const shut=(bl&&!still)||sleep||nap||listen||drink&&sw>.7||eat&&sw>.88
- if(back){
- p(x-6,y-4,12,10,'b')
- a(-9,-9,['..w','..ww..dddddd','..wwddccccccdd','..awccccccccccd','..awcccccccccccd','.dbbcccccccccccd','.dbbcccccccccccd','.dbbbcccccccccbd','.dbbbbccccccbbbd','.ddbbbbbbbbbbbdd','dddbbbbbbbbbbbddd','..dbbbbbbbbbbbd'])
- a(-4,-5,['hhhh','hh'])
- a(-5,-2,['cccccbbb','..cccc','...cc'])
- a(-4,3,['cc','cc','cc','cc','cc'])
- return}
- a(-9,-9,['..............w','......dddddd.ww','....ddccccccddw','...dccccccccccw','..dcccccccccccaw','..dcccccccccccbad','.dbcccccccccccbbd','.dbccccccccccbbbd','.dbbbccccccbbbbbd','.dbbbbbbbbbbbbbbd','.ddbbbbbbbbbbbbdd','dddbbddddddddbbddd','..dbbd......dbbd','..dbd........dbd','..dd..........dd'])
- if(profile){
- a(-3,-3,['ccccccccb','ccccccbbb','bbbbbfbbbd','bbffffffb','bffffffff','bffffffff','bffffffff','bsfffffff','dbsfffff','d.ddsss'])
- a(-10,-5,['.ww','..www','aaawww','..aawww','..llaaww','....blaaa','.....dggb','......dbc','......dbb','......dd'])
- }else{
- a(-6,-4,['cccccccccccb','ccccccccccbb','bbcccccccbbb','bbbfbbbbffbb','bffffbbffffb','bffffffffffb','bffffffffffb','dffffffffffd','dsffffffffsd','dbsffffffsbd','dd.ssssss.dd'])
- a(-10,-5,['.ww','..ww','aawww','.laaww','...aaw','....ag'])
- }
- a(-4,-5,['hhhh','hh'])
- a(-2,-2,['cccc','.ccc','..c'])
- const ey=up?1:2
- for(let i of profile?[3]:[-3,2]){
- if(shut||trade)a(i-1,ey+1,trade?['.n.','n.n']:['nnn'])
- else if(sick)a(i-1,ey,['nn.','..n'])
- else a(i,ey,['n','n'])
- }
- if(!sick){if(profile)a(0,3,['pp']);else a(-5,3,['pp......pp'])}
-
- if(listen)for(let i of [-8,5])a(i,-1,['.nn','ngg','ngt','ngt','.nn'])
-}
-function head(x,y,r,profile=side,back=false){
- paintAt(x,y,(p,s)=>{if(back)locks(p,s,0,0,false,true);portrait(p,s,0,up?-1:0,profile,back)})
-}
-function gait(){
- paintAt(0,0,(p,stamp)=>{
- const back=face==='up',profile=!back&&face!=='down',carry=k==='carry',cart=k==='cart',held=carry||cart
- const bob=still?0:[0,0,-1,-1,0,0,-1,-1][frame]*(run?2:1)
- const x=profile?(run?2:cart?1:0):0,y=-26+bob
- const swing=still?0:[4,3,0,-3,-4,-3,0,3][frame]
- const leg=(j)=>{
- let z=(frame+(j?4:0))%8
- let dx=still?0:(run?[6,3,0,-4,-6,-6,-2,3]:[4,2,0,-2,-4,-3,0,3])[z]
- let dy=still?0:(run?[0,0,0,1,4,6,4,2]:[0,0,0,0,1,3,2,1])[z]
- let ankle=profile?dx+(still?(j?1:-1):0):(j?2:-3),foot=profile?-dy:-dy+(still?0:Math.round(dx*.25)*(back?-1:1))
- let knee=profile?Math.round(dx*.52+dy*.85):ankle+(j?0:1)
- for(let i=0;i<7;i++){
- let f=i/6,xx=Math.round(i<3?(profile?0:ankle)+(knee-(profile?0:ankle))*i/3:knee+(ankle-knee)*(i-3)/3)
- let yy=Math.round((-10+bob)*(1-f)+(foot-3)*f)
- p(xx-2,yy,4,2,'n');p(xx-1,yy,2,2,j?'u':'d')
- }
- stamp(ankle-2,foot-4,profile?['ntmn','nmmmn','ntttmn','nnnnnn']:['ntmn','nmmn','nttn','nnnn'])
- }
- function pack(xx,yy){stamp(xx,yy,['nnnnnnnnnnn','ngggwwwgggn','ntttaaatttn','ngggwwwggtn','nggggggggtn','nggggggggtn','nwwggggggtn','ntttttttttn','nnnnnnnnnnn'])}
- function wagon(xx,yy){
- if(loaded){pack(xx-5,yy-11);pack(xx-5,yy-19)}
- p(xx-8,yy-3,16,2,'n');p(xx-8,yy-3,16,1,'v')
- for(let i of [-6,4])stamp(xx+i,yy-2,['nnn','nan','nnn'])
- }
- if(back&&cart)wagon(0,-15)
- if(back&&carry)pack(-5,-18)
- leg(0);leg(1)
- if(!back)locks(p,stamp,x,y+3,profile,false)
- function arm(j){
- let sign=j===1?1:-1
- let ax=profile?x-1:sign*5,ay=y+8
- let wx=profile?(held?7:swing*sign+(run?3:0)):sign*6
- let wy=profile?(held?-13:run?-14-Math.round(sign*swing/2):-10+bob-Math.abs(swing)*.5):-10+bob+(held?-2:Math.round(swing*sign*.7)*(back?-1:1))
- wy=Math.round(wy)
- let ex=profile?Math.round((ax+wx)/2)-(run?3:1):sign*6,ey=run?ay+4:Math.round((ay+wy)/2)+1
- for(let i=0;i<=8;i++){
- let f=i<4?i/4:(i-4)/4
- let xx=Math.round(i<4?ax*(1-f)+ex*f:ex*(1-f)+wx*f),yy=Math.round(i<4?ay*(1-f)+ey*f:ey*(1-f)+wy*f)
- p(xx-2,yy-1,4,3,'i');p(xx-1,yy-1,2,2,i>6?'a':i>4?'u':'v')}
- stamp(wx-2,wy,['nffn','nssn','.nn.'])
- }
- if(profile)arm(-1)
- stamp(x-5,y+6,['.niwwwwin.','nvutggtuvn','nvuuaauuvn','niaguu gain'.replace(' ',''),'niujjjuuin','niuuuuuuin','niiuuuuiin','nmmmg gmmmn'.replace(' ',''),'nttmggmmmn','nttnuuuuin','nnniiiinnn'])
- stamp(x-6,y+13,['ngggn','ntttn','nmttn','.nnn.'])
- if(back)locks(p,stamp,x,y+3,false,true)
- if(!profile){arm(-1);arm(1)}
- if(cart&&profile){
- wagon(21,-1);p(6,-14,5,1,'n')
- for(let i=0;i<11;i++)p(10+Math.floor(i/3),-14+i,2,1,'i')
- }else if(cart&&!back){wagon(0,4);p(-6,-12,12,1,'n')}
- if(carry&&!back)pack(profile?3:-5,-17+bob)
- if(!profile&&!back&&held)for(let j of [-1,1])stamp(j*6-2,-13,['nffn','nssn','.nn.'])
- portrait(p,stamp,x,y,profile,back)
- if(profile)arm(1)
- })
-}
-if(sleep||up||listen||sick){
- paintAt(0,0,(p,s)=>{
- const R=Math.round,u=t%4.8,step=(a,b)=>Math.min(1,Math.max(0,(u-a)/(b-a))),pulse=(a,b,c,d)=>step(a,b)-step(c,d)
- function tiltHead(x,y,angle,profile){
- const dots=new Map()
- function place(i,j,w,h,c){for(let a=i;a<i+w;a++)for(let b=j;b<j+h;b++)dots.set(a+b*100,c)}
- function stamp(i,j,rows){for(let line of rows){let a=i;for(let c of line){if(c!=='.')place(a,j,1,1,c);a++}j++}}
- portrait(place,stamp,0,0,profile,false)
- let cos=Math.cos(angle),sin=Math.sin(angle)
- for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
- let c=dots.get(R(i*cos+j*sin)+100*R(j*cos-i*sin));if(c)p(x+i,y+j,1,1,c)
- }
- }
- if(sleep){
- p(-23,-19,3,19,'m');p(-22,-18,1,17,'t');p(20,-10,3,10,'m')
- p(-21,-9,42,6,'n');p(-21,-9,42,4,'w');p(-20,-5,40,1,'a')
- p(-20,-12,18,4,'a');p(-19,-13,16,4,'w')
- p(-8,-18,8,5,'f')
- s(-19,-24,[
- '.....ddddd......',
- '...dbbbbbbb.....',
- '..dbcccccbffff..',
- '.dbchhccbbfffff.',
- '.bchhccbbffnfff.',
- 'dbccccccfffnfff.',
- 'dbccccbbbfpffff.',
- 'dbccbbwwwfpfff..',
- '.bbbwwwwaabbbd..',
- '.dbwwaaabbbbbbd.',
- '..daabbbbbbbddd.',
- '...dddddddd.....'])
- let y=-17-R(.65*sn(t*2.7))
- for(let i=-5;i<20;i++){
- let top=y+Math.floor(Math.max(0,i-1)/5)+(i>=18?1:0)
- p(i,top,1,-5-top,'d');p(i,top+1,1,-7-top,i<-2?'l':'v')
- p(i,top+1,1,2,i<-2?'w':'h')
- }
- for(let x of [1,8,15])s(x,-10,['.w.','www','.w.'])
- for(let i=0;i<2;i++)s(7*i,-29-6*i-R(sn(t*2)),['ddddd','...d.','..d..','.d...','ddddd'])
- return
- }
- let sway=listen?R(1.5*sn(t*3.93)):0,beat=listen?R(Math.max(0,sn(t*7.86))):0
- let heave=sick?R(4*pulse(.95,1.55,3.25,4.15)):0
- let X=sway+heave,Y=-26+beat+heave
- if(sick&&u<.8){dyes.f='#ffdab0';dyes.s='#e99a70'}
- locks(p,s,X,Y+3,up||heave>0,false)
- for(let j of [-1,1]){
- let x=j*3;p(x-2,-10,4,10,'i');p(x-1,-9,2,6,'u');s(x-2,-4,['ntmn','nmmn','nttn','nnnn'])
- }
- p(-5,-19,10,12,'i');p(-4,-18,8,10,'u')
- p(-5,-11,10,2,'m');p(-6,-11,4,4,'t');p(-5,-11,3,1,'g');p(0,-11,2,2,'g')
- p(-3,-16,6,1,'a');p(-2,-15,4,2,'v')
- if(up){
- p(-2,-24,5,7,'s');p(-1,-24,4,6,'f');p(-3,-19,6,2,'g')
- let look=(1-Math.cos(1.31*t))/2
- tiltHead(0,-26,-.08-.31*look,true)
- s(-6,-18,['.iii','ivvi','ivvi','iuui','iuui','iuui','iaai','iffi','issi','.nn.'])
- for(let j=0;j<3;j++){
- let x=7+j*8-R(t%4.8*2),y=-38+4*(j%2)+R(sn(3*t+j))
- s(x,y,sn(t*9+j)>.1?['n.....n','.nn.nn.','...n...']:['.......','.nn.nn.','n..n..n'])
- }
- }else if(listen){
- tiltHead(X,Y,0,false)
- s(X-8,Y-10,['.....nnnnnn.....','...nnvvvvvvnn...','..nv........vn..','.nv..........vn.','.n............n.','nv............vn','nv............vn','nv............vn','nv............vn'])
- for(let j of [-1,1]){
- let x=X+j*7
- s(x-2,Y-2,['.nnn.','ngggn','ngtgn','ngtgn','ngggn','.nnn.'])
- let elbow=R(X*.6)+j*8
- for(let a=0;a<5;a++){let xx=R(j*4+(elbow-j*4)*a/4);p(xx-2,-19+R(a*.45),4,4,'i');p(xx-1,-18+R(a*.45),2,2,'v')}
- for(let a=0;a<=5;a++){let xx=R(x+(elbow-x)*a/5),yy=R(Y+4+(-17-Y-4)*a/5);p(xx-2,yy,4,4,'i');p(xx-1,yy,2,3,'u')}
- s(x-2,Y+1,['.nnn','nffn','nssn','naan'])
- }
- for(let i=0;i<6;i++){
- let v=(t*.55+i/6)%1,x=[-18,-11,-3,6,13,19][i]+R(sn(v*6+i)),y=-31-R(11*v)-(i===2||i===3?6:0)
- let c=['d','m','b'][i%3]
- const mask=i%2?['..####','..#..#','..#..#','..#..#','###.##','##..##']:['..##.','..###','..#.#','..#..','###..','##...']
- s(x-2,y-(i===1?4:0),mask.map(r=>r.replaceAll('#',c)))
- }
- }else{
- tiltHead(X,Y,heave*.055,heave>0)
- s(-7,-18,['iuui','iuui','iuui','iuuii','ivvvvvvvi','.iaaffffi','...nsssn'])
- s(2,-14,['..iuui','..iuui','..iuui','iuuuui','iffaai','nssnn'])
- if(u>.8&&u<4.1)s(X-8,Y-4,['.h.','hlh','hhh','.b.'])
- let len=step(1.52,2.22),tail=step(2.98,3.44)
- if(len>tail){
- let cols=['#ff5466','#ffa134','#ffe657','#69db76','#4bb9ff','#a276ed']
- for(let i=0;i<6;i++){dyes[i]=cols[i];for(let j=R(24*tail);j<=R(24*len);j++){
- let v=j/24,xx=X+5+R(17*v-(i-2)*v*.8),yy=Y+4+R(17*v*v-v*3+sn(t*10+v*7)*v+i*(1-v*.48))
- p(xx,yy,2,3,i)
- }}
- if(len===1)s(26,-4,['..w..','w...w','.w...'])
- }
- }
- })
- return
-}
-
-if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay','decline','treat'].includes(k)){
- paintAt(0,0,(p,s)=>{
- const u=t%4.8,ramp=(a,b)=>Math.max(0,Math.min(1,(u-a)/(b-a))),pulse=(a,b,c,d)=>ramp(a,b)-ramp(c,d),R=Math.round
- const talk=k==='talk',lift=k==='teamLift',pass=k==='passItem',no=k==='decline',show=k==='inspect',check=k==='checkItem',halt=k==='stop',giveWay=k==='yieldWay',hi=k==='greet',med=k==='treat'
- let left=-14,right=14,faceRight=1,turn=0,front=false,nod=0,seat=0,duck=0,steps=0,steps2=0,near=[0,-10],far=[2,-11],other=[0,-10],other2=[2,-11]
- let carry=0,height=0
- function line(x,y,X,Y,c,r=1){const len=Math.max(1,Math.abs(X-x),Math.abs(Y-y));for(let j=0;j<=len;j++)p(R(x+(X-x)*j/len)-r,R(y+(Y-y)*j/len)-r,2*r+1,2*r+1,c)}
- function bubble(x,y,n){p(x-6,y,13,6,'n');p(x-5,y-1,11,8,'n');p(x-5,y,11,6,'w');p(x,y+6,2,2,'n');for(let j=0;j<3;j++)p(x-3+j*3,y+2+(n===j?0:1),1,1,'d')}
- function crate(x,y,w,h){p(x,y,w,h,'n');p(x+1,y+1,w-2,h-2,'t');p(x+1,y+1,w-2,h-4,'g');p(x+1,y+3,w-2,1,'t');p(x+R(w/2)-2,y+1,4,5,'w');p(x+2,y+h-4,4,2,'w')}
- function device(on){p(-5,-11,10,10,'n');p(-4,-10,8,7,'v');p(-3,-9,6,4,'i');p(-2,-8,4,2,on?'h':'g');p(-4,-4,8,2,'a');if(on)s(-2,-16,['....b','...bb','b.bb.','.bb..'])}
- if(hi){
- left=-25+R(10*ramp(0,1)+40*ramp(2.5,4.8));right=-left
- seat=-R(6*pulse(2.5,3.15,4.2,4.8))
- steps=u<1||u>2.5?sn(t*9):0;steps2=steps
- front=u<.55;nod=R(2*pulse(1.3,1.55,1.7,2))
- let wave=pulse(.55,1,2,2.5)
- near=[R(2+wave*(8+2*sn(t*14))),R(-10-14*wave)]
- other=[7,R(-10-12*pulse(1,1.35,2.3,2.7))]
- }else if(talk){
- let a=u<2.4?1:0;nod=!a?R(2*Math.max(0,sn((u-2.4)*6))):0
- near=a?[8,-15+R(2*sn(t*6))]:[2,-11];other=!a?[8,-15+R(2*sn(t*6))]:[2,-11]
- bubble(a?left:right,-42,Math.floor(t*5)%3)
- }else if(lift){
- carry=R(12*ramp(1.45,3.25));left=-20+carry;right=8+carry
- duck=R(5*(pulse(.05,.55,.85,1.35)+pulse(3.2,3.75,4,4.6)))
- height=R(10*pulse(.85,1.35,3.2,3.75));steps=height===10?sn(t*9):0;steps2=-steps
- const reach=pulse(.15,.65,3.95,4.45)
- near=other=[R(2+reach*4),R(-10+(8-height)*reach)];far=other2=[R(3+reach*6),near[1]]
- }else if(pass||no){
- let a=pulse(.3,1.4,2.3,3.5)
- near=[R(3+10*a),R(-10-4*a)];other=[R(3+10*a),near[1]]
- if(no){turn=u>1&&u<2.7?R(2*sn(t*10)):0;far=[R(7+2*sn(t*13)),-10-R(11*pulse(.8,1.2,2.6,3.2))]}
- }else if(check){
- let a=pulse(.4,1,2.8,3.4);near=[R(2+10*a),R(-10-5*a)]
- nod=R(2*pulse(1,1.4,2,2.6));near[1]+=R(5*a);other=[6,-14];if(u>2.7&&u<4)s(8,-32,['....w','...ww','w.ww.','.ww..'])
- }else if(show){
- left-=R(7*ramp(1,2));right-=R(6*ramp(1.9,2.6))
- steps=u>1&&u<2?sn(t*10):0;steps2=u>1.9&&u<2.6?sn(t*10):0
- near=[R(2+9*pulse(0,.4,1,1.6)),-11];other=[R(2+5*pulse(2,2.7,3.7,4.1)),-10]
- }else if(halt){
- right-=R(12*ramp(0,1.15));left-=R(5*ramp(.7,1.05))
- let a=pulse(.65,.94,3,4);turn=-R(3*a);near=[R(1+10*a),R(-10-10*a)];far=[8,-10-R(7*a)]
- steps2=u<1.15?sn(t*10):0;if(u>.7&&u<2)s(left-2,-42,['gg','gg','gg','..','gg'])
- }else if(giveWay){
- left=-20+R(10*ramp(0,.8))-R(5*ramp(3.7,4.7));right=29-R(58*ramp(1.1,3.65))
- seat=-R(6*pulse(.8,1.2,3.5,4));front=u>.85&&u<3.7;faceRight=u>3.7?-1:1
- steps=u<1||u>3.7?sn(t*10):0;steps2=u>1&&u<3.7?sn(t*10):0
- }else if(med){
- left=-10;right=9;duck=R(4*ramp(.1,.8));let a=pulse(.8,1.5,3.9,4.4)
- near=[R(1+10*a),R(-7-4*a)];other=[R(2+6*a),-11];other2=[7,-7]
- nod=R(2*pulse(2,2.5,3.4,4.2));p(left-6,-8,10,2,'t');p(left-6,-8,2,8,'m');p(left+2,-8,2,8,'m')
- }
- function person(X,dir,pal,bend,step,wrist,second,headX,headY){
- let Y=pal?0:seat,hip=-10+bend,top=-18+bend,lean=lift?R(bend*.65):0
- const color=pal?(med?'w':'j'):'u'
- function arm(w,back){
- let xx=X+dir*w[0],yy=Y+w[1],ex=X+dir*(R(w[0]*.44)-1),ey=Y+Math.max(top+2,R((top+w[1])*.5)+2)
- for(let i=0;i<2;i++){let c=i?(back?'d':color):'i',r=i?1:2;line(X+dir*lean,Y+top,ex,ey,c,r);line(ex,ey,xx,yy,c,r)}
- p(xx-1,yy-1,3,3,'s');p(xx-1,yy-1,3,2,'f')
- }
- for(let j of [-1,1]){
- let foot=X+dir*(R(j*step*4)+(med&&!pal?4:j*2)),knee=X+dir*(j+R(bend*.8)+R(j*step*2)),floor=Y-R(Math.max(0,j*step)*2)
- line(X+j,Y+hip,knee,Y-6,'i',2);line(knee,Y-6,foot,floor-2,'i',2)
- p(foot-2,floor-3,5,3,'n');p(foot-1,floor-3,3,2,'t')
- }
- arm(second,true)
- if(!pal)locks(p,s,X+dir*lean,Y+top-5,!front,false)
- p(X-4,Y+top-2,9,11,'i');p(X-3,Y+top-1,7,8,color);p(X-4,Y+hip,9,2,'m');p(X-2,Y+hip,2,2,'g')
- if(!pal){p(X-4,Y+hip,3,4,'t');p(X-3,Y+top,6,1,'g');portrait(p,s,X+headX+dir*lean,Y+top-8+headY,!front,false)}
- else{
- let y=Y+top-12+headY
- p(X-5,y,11,10,'m');p(X-6,y+2,12,6,'m');p(X-5,y+3,8,7,'f');p(X-4,y+5,1,2,'n');p(X-6,y,12,3,med?'w':'t');p(X-4,y-2,8,3,med?'w':'t');p(X-7,y+2,10,1,med?'a':'m')
- if(med){p(X-1,y-2,1,4,'p');p(X-2,y,3,1,'p')}
- }
- return ()=>arm(wrist,false)
- }
- function rejection(x){
- if(!no||u<.8||u>3.38)return
- dyes.red='#f63546'
- let y=-45+R(2*(1-stepIn()))
- function stepIn(){return ramp(.8,1.06)}
- for(let j=0;j<2;j++)for(let i=0;i<8;i++)for(let d of [-1,1]){
- let w=j?2:4;p(x+d*(i-3)-2+j,y+i-1+j,w,w,j?'red':'w')
- }}
- if(!preview){person(0,1,false,duck,steps,near,far,turn,nod)();rejection(0);return}
- if(show)device(u>3)
- if(check)crate(-4,-10,10,10)
- let own
- if(faceRight<0){const tr=C.getTransform();C.translate(2*(77+left),0);C.scale(-1,1)}
- own=person(left,1,false,duck,steps,near,far,turn,nod)
- own();rejection(left)
- if(faceRight<0)C.resetTransform()
- let partner=person(right,-1,true,lift?duck:0,steps2,other,other2,0,talk&&u<2.4?R(2*Math.max(0,sn(t*5))):0)
- if(lift)crate(-16+carry,-10-height,20,9)
- if(pass||no){let i=no?R(10-10*pulse(.2,1.35,2.35,3.5)):R(-10+10*ramp(.3,1.4)+10*ramp(2.3,3.5));crate(i-4,-19+R(Math.abs(i)*.4),8,7)}
- if(faceRight>0&&(lift||pass||no))own();partner()
- if(check&&u>1&&u<2.8)p(left+near[0]+1,near[1]-1,4,1,'f')
- if(halt&&u>1&&u<3)p(left+near[0],near[1]-4,2,5,'f')
- if(med&&u>1.7&&u<3.9){p(-3,-13,3,5,'w');p(-3,-12,3,1,'p')}
- })
- return
-}
-
-if(moving){gait();return}
-function speech(x,y){
- local(x,y,1,()=>{path('M-13 -10 H13 Q20 -10 20 -3 V3 Q20 10 13 10 H-5 L-13 16 L-11 10 Q-20 10 -20 3 V-3 Q-20 -10 -13 -10Z',F,I,1.6)
- for(let i=-1;i<=1;i++)el(i*7,-Math.max(0,sn(5*t-i)),1.7,1.7,I,null)})
- }
- function desk(y){for(let j of [-1,1])rect(j*33-4,y,8,-y,boot);rect(-46,y,92,8,'#e4a367',3);line('#ffe2a3',1.6,-42,y+2,42,y+2)}
- function zz(x,y){for(let i=0;i<2;i++)str(i?'z':'Z',x+i*9,y-12*i+2*b,12-i*2,D)}
-
- if(sleep){
- rect(-69,-53,8,53,'#a96845',3);rect(-69,-17,138,13,boot);rect(60,-30,9,30,boot)
- rect(-64,-28,126,14,milk,6)
- rect(-63,-47,55,25,F,10)
- local(-31,-51,.94,()=>head(0,0,-.44,false))
- local(0,-1.3*b,1,()=>{
- path('M-14 -46 Q7 -56 27 -45 Q49 -46 58 -32 V-14 H-17 Q-23 -24 -14 -46Z','#699fd7')
- for(let i of [3,25,47])str('✦',i,-29+4*sn(i),10,F)
- path('M-19 -47 Q-13 -50 -5 -49 L-10 -14 H-22Z','#d3f4f9')
- hand(-16,-43)})
- zz(-2,-76);return}
- if(nap){
- rect(-36,-46,7,46,boot);rect(-32,-19,40,6,boot);rect(-24,-35,37,17,shade,6);for(let i of [-9,6]){rect(i-5,-24,11,20,cloth);rect(i-5,-10,15,10,boot,3)}rect(-25,-55,43,29,cloth,12);desk(-36)
- arm(-23,-51,-28,-46,16,-44,shade);arm(18,-52,26,-40,-11,-40);line('#84abd2',2,-4,-41,17,-41)
- local(-3,-63+.7*b,.96,()=>head(0,0,.32,false))
- zz(34,-74);return}
- let bob=run?-1.8+2.35*co(2*a):moving?-2.2*Math.abs(f):.75*b-4*reach,lean=k==='cart'?6:run?4:k==='carry'?-3:work?3:0
- if(moving&&(face==='up'||face==='down')){
- const back=face==='up',push=k==='cart',box=k==='carry',step=still?0:f
- function trolley(){
- local(0,back?-39:14,1,()=>{
- for(let j of [-1,1]){rect(j*23-4,-11,8,12,I,3);line(A,2,j*23-2,-7+step*2,j*23+2,-7+step*2)}
- path('M-30 -8 L-25 -22 H25 L30 -8Z','#9fcedb')
- rect(-30,-9,60,6,shade)
- if(back){rect(-36,-27,72,18,'#a4ccda',3);line(shade,2,-34,-19,34,-19)}
- if(loaded){if(back){cargo(-18,-43,1.24);cargo(18,-43,1.24);cargo(0,-71,1)}else{cargo(0,-29,1.56);cargo(1,-55,.75)}}
- })
- }
- if(back&&push)trolley()
- if(back&&box)local(0,-40+bob,1,()=>{C.scale(1.77,1.15);cargo(0,0,1)})
- for(let j of [-1,1]){
- let dz=step*j*(back?-1:1),foot=-6+dz*4-(still?0:Math.max(0,j*co(a))*(run?11:5))
- limb(j*7,-30+bob,j*(8+(run?2:1)*dz),-18+dz*4+bob,j*9,foot,11,shade)
- rect(j*9-6,foot-4,12,10,boot,3);line(I,2,j*9-5,foot+5,j*9+5,foot+5)
- }
- local(0,bob,1,()=>{
- if(!back)longHair();rect(-16,-56,32,34,cloth,8)
- for(let j of [-1,1]){line('#a1c4eb',4,j*10,-54,j*8,-41);el(8*j,-42,2,2,Y)}
- rect(-17,-32,34,8,'#77482e');rect(-4,-32,8,7,Y,0,I,2);rect(back?8:-19,-30,11,13,'#b66a36')
- if(!back){rect(-14,-55,28,5,Y,0,null);rect(-7,-42,14,8,shade,0);rect(-6,-42,12,3,A,0,null)}
- if(push&&!back)trolley()
- if(box&&!back)cargo(0,-35,1.29)
- if(push){for(let j of [-1,1])line(I,4,20*j,-34,back?32*j:24*j,back?-51:0);if(!back){line(I,6,-23,-34,23,-34);line(A,2,-22,-34,22,-34)}}
- for(let j of [-1,1]){
- let v=j*step*(back?1:-1)
- if(push||box)arm(j*14,-48,j*24,-39,j*(push?20:18),push?-34:-29)
- else arm(j*14,-47,j*(19+2*v),-34+4*v,j*(run?15:19),-22+(run?10:5)*v-(run?8:0))
- }
- if(!back)head(0,-80,step*.028,false)
- else{
- head(0,-80,0,false,true);longHair(true)
- }
- })
- return
- }
- if(k==='cart'){
- for(let x of [49,99])local(x,-7,1,()=>{el(0,0,7,7,I);line(F,2,-5,0,5,0);el(0,0,2,2,Y,null)},t*9)
- line(I,6,28,-45,36,-45,44,-16,109,-16);line(A,2.5,28,-45,36,-45,44,-16,109,-16)
- if(loaded){cargo(74,-41,1.72);cargo(71,-77,1);line('#92583e',2,88,-62,88,-22)}
- }
- for(let j of [-1,1]){
- if(run){
- // Touchdown, support, push-off, heel recovery and knee drive.
- const keys=[[13,-6,10,-19,-.12],[3,-6,9,-18,0],[-8,-6,4,-17,.13],[-17,-9,-5,-18,.52],[-23,-17,-10,-23,.99],[-18,-25,-4,-21,1.28],[-6,-22,7,-20,1.03],[6,-16,14,-23,.5],[15,-12,16,-24,.09],[18,-9,13,-22,-.19]]
- const z=((a/(2*Math.PI)+(j<0?.5:0))%1)*10,i=Math.floor(z)
- let [x,y,kx,ky,r]=keys[i].map((v,m)=>v+(keys[(i+1)%10][m]-v)*(z-i))
- limb(0,-30+bob,kx,ky+bob*.65,x,y,11,j<0?shade:'#446797')
- local(x,y,1,()=>{rect(-6,-5,16,10,boot,4);line(I,2.4,-5,4,9,4);line(milk,1,0,-2,4,-2)},r)
- continue
- }
- let stride=j*f,raise=moving?Math.max(0,j*co(a)):0
- let x=moving?stride*(run?21:k==='walk'?15:11):j*8,y=-6-raise*(run?16:7)
- let knee=moving?x*.52+raise*(run?17:9)+2:j*8
- limb(j*(moving?3:7),-30+bob,knee,-18-raise*(run?8:3)+bob,x,y,11,j===-1?shade:'#446797')
- local(x,y,1,()=>{rect(-6,-6,17,11,boot,4);line(I,2.6,-5,4,10,4);line(milk,1,0,-3,4,-3)},moving?raise*.6:0)
- }
- local(lean,bob,1,()=>{
- let tilt=work?.1+.05*q:listen?.14+.105*b:eat?.15+.06*sw:read?.14:sick?.12:up?-.04-.39*Math.min(1,Math.max(0,(1-co(t*1.18))*.77-.21))+.036*b:drink?-.23*sw:k==='carry'?.13:run?.11:k==='talk'?.08*q:0
- if(eat||read)tilt=0
- if(drink)tilt=-.16*sw
- if(k==='invent')tilt-=.18*idea
- let hx=run?5:side?1:work?3:0,hy=-80+(work||read||eat||sick?5:listen?3:0)+(up?-2:0)+(eat?1.4*sw:0)-(k==='invent'?3*idea:0)
- longHair()
- if(k==='carry')arm(8,-49,23,-36,35,-32,shade)
- function swing(j){
- let angle=.32+.96*j*co(a+.72),fore=angle-1.65
- let x=j<0?3:-3,ex=x-17*sn(angle),ey=-48+17*co(angle)
- arm(x,-48,ex,ey,ex-16*sn(fore),ey+16*co(fore),j<0?shade:cloth)
- }
- if(run)swing(-1)
- if(k==='walk')arm(1,-48,5-10*f,-36,7-18*f,-25,shade)
- if(k==='cart')arm(7,-49,17,-40,30,-45-bob,shade)
- let w=side?12:16
- rect(-w,-56,w*2,34,cloth,3,I,4)
- rect(-w,-55,w*2,6,'#ffb647',0,I,2)
- for(let j of [-1,1]){line('#9ccced',4,j*(w-5),-54,j*(w-7),-43);el(j*(w-7),-43,1.8,1.8,Y,null)}
- rect(-6,-41,13,8,'#244e82',1);line('#96c8d9',1,-4,-39,4,-39)
- rect(-w-1,-31,w*2+2,6,'#71452e');rect(-3,-31,7,6,Y,1)
- line(I,3,-w,-36,-w,-24);el(-w,-36,3,3,'#bcd2df',I,1)
- rect(-w-5,-30,11,14,'#ba6b37');line('#ffd388',2,-w-3,-27,-w+4,-27)
- head(hx,hy,tilt)
- if(run)swing(1)
- else if(k==='walk')arm(-5,-49,-7+15*f,-36,-4+22*f,-25-5*f)
- else if(k==='cart')arm(-5,-49,6,-37-bob,23,-45-bob)
- else if(k==='carry'){
- cargo(23,-40,1.13);arm(-6,-48,1,-27,20,-25);hand(39,-32)
- }else if(work){
- desk(-28-bob)
- local(0,-28-bob,1,()=>{
- if(k==='drone')local(0,-10,.82,()=>uav(0,false))
- else if(k==='invent'){rect(-14,-9,28,9,M);line(I,2,-7,-9,-5,-19,7,-19,10,-10);el(0,-15,6,6,Y);el(0,-15,2,2,I)}
- else{rect(-16,-12,32,12,'#839eac');str('⚙',0,-8,18,I)}
- let twist=sn(t*8)*(k==='invent'?1-idea:1)
- arm(-14,-20,-25,-7,-14,-8)
- let vx=16+twist*2,vy=-17+q*2
- arm(14,-20,28,-8,vx,vy)
- local(8,-9,1,()=>{line(I,5,0,0,13,-15);line('#bdd3db',2,0,0,13,-15);el(13,-15,4,4,'#abc7d3',I,1.5);line(F,2,13,-15,16,-18)},.22*twist)
- hand(vx,vy)
- })
- if(k==='invent'){
- C.save();C.globalAlpha*=idea
- local(32,-101-13*idea+b,.52+.18*idea,()=>{
- el(0,-2,19,19,'#ffcf4940',null)
- for(let i=-1;i<=1;i++){C.save();C.rotate(i*1.1);line('#e59114',2,0,-14,0,-14-4*idea);C.restore()}
- path('M-5 9 C-5 4 -11 4 -11 -3 A11 11 0 1 1 11 -3 C11 4 5 4 5 9Z','#ffdd48')
- line(F,2,-6,-5,-4,-8);line('#995516',1.4,-3,0,0,5,3,0);rect(-5,8,10,6,A)});C.restore()}
- }else if(eat){
- arm(-13,-48,-23,-33,-6,-29)
- let x=7-7*sw,y=-39-18*sw
- arm(14,-48,27,-31-8*sw,x+11,y+6)
- line(I,2,x,y,x+20,y+8);line(I,1.6,x,y+2,x+20,y+13)
- if(sn(3*t)>0)el(x,y,4,3,F,I,1)
- el(-3,-38,14,5,F);path('M-19 -38 H13 Q11 -25 3 -25 H-9 Q-17 -25 -19 -38Z','#8ac8e7')
- line(F,2,-16,-34,10,-34);line(I,3,-9,-24,3,-24);hand(-13,-28)
- }else if(drink){
- let x=15+5.5*sip,y=-44-25*sip,r=-.89*smooth((sw-.47)/.53)
- local(x,y,1,()=>{rect(12,4,10,10,null,4);rect(0,0,15,18,'#78d1cc',3);line(F,2,1,2,14,2)},r)
- arm(-5,-48,8+3*sip,-31-10*sip,x+4*co(r)-11*sn(r),y+4*sn(r)+11*co(r))
- }else if(listen){
- for(let j of [-1,1]){arm(13*j,-48,32*j,-52,24*j-b*2,-73+j*(3+2*b));str('♪',j*42,-82+j*8+4*q,15,D)}
- }else if(sick){
- arm(-14,-48,-21,-32,6,-35);arm(14,-48,19,-29,-4,-30)
- }else if(read){
- const turn=smooth((t%3.6-1.5)/1.15),lift=sn(Math.PI*turn),px=17*co(Math.PI*turn)
- arm(-14,-48,-26,-30,-18,-38,shade)
- arm(14,-48,26,-30,18,-38)
- local(0,-41,1,()=>{
- path('M-20 -10 L0 -5 L20 -10 V10 L0 14 L-20 10Z','#a74e36')
- // Page rises from the inside of the spine, behind both covers.
- path('M0 -5 Q'+(px*.55+9*lift)+' '+(-7-10*lift)+' '+px+' '+(-10-11*lift)+' Q'+(px-6*lift)+' -9 0 7Z',milk,I,1.25)
- path('M-19 -11 Q-7 -11 0 -6 Q7 -11 19 -11 L19 -8 L0 -3 L-19 -8Z',F,I,1.2)
- path('M-20 -8 L0 -3 L20 -8 V10 L0 14 L-20 10Z','#aa5946')
- line('#f7bd75',2,0,-2,0,12);line(milk,1.5,6,0,15,-2)
- hand(-19,5);hand(19,5)
- })
- }else if(trade||k==='remote'){
- let y=read?-43:trade?-35-2*q:-38
- for(let j of [-1,1])arm(j*14,-48,j*23,-29,j*15,y)
- local(0,y,1,()=>{
- if(trade){rect(-15,-7,30,15,'#af794a');str('⚙',0,-1,18,F);speech(45,-72+b*2)}
- if(k==='remote'){rect(-15,-7,30,15,I,5);line(I,2,-10,-6,-14,-14);rect(-7,-4,14,8,A);for(let j of [-1,1])el(j*11,q,2,2,Y,null)}
- })
- if(k==='remote'&&preview)local(49,-88+6*b,.82,()=>uav(t,true))
- }else if(up){
- arm(-6,-49,-19,-37,-13,-29)
- C.save();C.globalAlpha=Math.min(1,Math.max(0,(1-co(t*1.18))-.22));for(let i of [0,1]){let x=39+i*17+7*b,y=-115+i*10+3*b;line(I,2,x,y-3-2*q,x+6,y,x+12,y-3-2*q)}C.restore()
- }else if(k==='greet'){
- arm(-5,-48,22,-49,32+6*sn(t*9),-68+3*q);line(Y,2,42,-72,47,-75);line(Y,2,43,-68,50,-67)
- }else if(k==='talk'){
- arm(-6,-49,4,-33,22+3*q,-37-6*b);speech(45,-99+2*b)
- }
- })
-}
-
 function tree(x,y,n){local(x,y,n,()=>grid(3,p=>{
  p(-8,-2,17,3,'#21554a55');p(-5,1,11,1,'#21554a55');p(-2,-9,4,9,I);p(-1,-6,2,5,'#95503c');p(-1,-5,1,4,'#d78444')
  const leaf=(x,y,r,c)=>{p(x-r,y-2,r*2,5,c);p(x-r+1,y-4,r*2-2,9,c);p(x-r+3,y-5,r*2-6,11,c)}
@@ -2552,6 +2040,289 @@ function house(l,name,j){
 
 
 function screen(v){return [Wd/2+(v.x-center.x)*1.26*unit,Ht/2+(v.z-center.z)*unit]}
+function drawRoom(g,r,t,night,hero){
+const shop=r===2,ink='#262642',ink2='#3c3752',wood='#a35e42',oak='#df9352',sun='#ffd47a',paper='#ffefbe',red='#d35e49',blue='#3d658b',aqua='#66cccb',sea='#278792',steel='#96b7ca',white='#fff9df',leaf='#4a985b',lime='#a5d65e',shadow=shop?'#48607b':'#ac6144'
+const p=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function box(x,y,w,h,c,edge=ink){p(x,y,w,h,edge);p(x+1,y+1,w-2,h-2,c)}
+function slab(x,y,w,h,c,l,d){box(x,y,w,h,c);p(x+1,y+1,w-2,2,l);p(x+1,y+h-3,w-2,2,d)}
+function star(x,y,c){p(x-2,y,5,1,c);p(x,y-2,1,5,c)}
+function shade(x,y,w){p(x+2,y,w,3,shadow);p(x+5,y+3,w-6,1,shadow)}
+function lamp(x,y){p(x,9,1,y-8,ink);box(x-3,y,7,6,oak);box(x-7,y+4,15,5,red);box(x-9,y+7,19,4,sun);p(x-3,y+10,7,2,paper);p(x-2,y+12,5,1,white)}
+function pane(x,y,w,h,curtain=true){
+ box(x-2,y-2,w+4,h+5,shop?steel:wood);box(x,y,w,h,night?'#273d72':'#74cbea')
+ p(x+1,y+h-12,w-2,11,night?'#536293':'#ffdb98')
+ for(let i=0;i<w-5;i+=6){let n=(i*7%13)+3;p(x+1+i,y+h-4-n,4,n,night?'#253455':'#59869c');p(x+2+i,y+h-3-n,1,2,sun)}
+ p(x+1,y+h-6,w-2,5,night?'#285581':'#319abb')
+ for(let i=0;i<6;i++)p(x+2+(i*7)% (w-6),y+h-5+i%3,3,1,i%2?paper:aqua)
+ if(night){p(x+7,y+4,5,6,sun);p(x+9,y+3,4,5,'#273d72');star(x+w-8,y+6,white)}
+ else {p(x+6,y+7,13,2,white);p(x+9,y+5,6,2,white);p(x+w-15,y+4,8,2,white)}
+ p(x+Math.floor(w/2)-1,y,2,h,ink2);p(x,y+Math.floor(h/2),w,2,ink2)
+ slab(x-4,y+h,w+8,5,oak,sun,wood)
+ if(curtain)for(let j of [-1,1])for(let i=0;i<h;i++){let a=4+Math.floor(Math.abs(i-h*.65)*.32),xx=x+(j<0?-3:w-a+3);p(xx,y+i,a,1,ink);p(xx+1,y+i,a-2,1,i===Math.floor(h*.65)?sun:sea);p(xx+2,y+i,1,1,aqua)}
+}
+function plant(x,y,z=1){
+ box(x-5*z,y-8*z,10*z,8*z,red);p(x-3*z,y-6*z,2*z,4*z,oak);box(x-6*z,y-9*z,12*z,4*z,sun)
+ for(let j of [-1,1,0]){let xx=x+j*5*z,yy=y-(j?15:20)*z
+ p(xx-3*z,yy,7*z,6*z,'#245454');p(xx-2*z,yy-z,5*z,6*z,leaf);p(xx-z,yy-z,3*z,2*z,lime);p(x+j*2*z,yy+3*z,z,y-yy-10*z,leaf)}
+}
+function cabinet(x,y,w,h,metal=false){
+ shade(x,y+h-2,w);slab(x,y,w,h,metal?blue:wood,metal?steel:oak,ink2)
+ for(let i=0;i<2;i++){let a=x+3+i*(w/2-2);slab(a,y+4,w/2-3,h-8,metal?'#6087a2':oak,metal?steel:sun,metal?blue:wood);p(a+3,y+9,w/2-9,1,metal?blue:wood);p(a+(i?3:w/2-8),y+h/2,2,3,paper)}
+}
+function books(x,y,n){for(let i=0;i<n;i++){let h=8+(i*7)%5;box(x+i*4,y-h,5,h,[red,sea,sun,blue,paper][i%5]);p(x+1+i*4,y-h+2,3,1,white)}}
+function shelf(x,y,w,parts=false){
+ shade(x,y+46,w);box(x,y,w,48,ink2)
+ for(let i=0;i<3;i++){
+ let yy=y+15+i*15
+ if(parts)for(let j=0;j<3;j++){let xx=x+3+j*14;slab(xx,yy-10,13,10,[steel,sea,oak][(j+i)%3],paper,blue);p(xx+4,yy-6,5,2,white)}
+ else {books(x+4,yy,5+i);if(i!==2){box(x+w-14,yy-9,10,9,i?steel:oak);p(x+w-11,yy-6,4,2,paper)}}
+ slab(x,yy,w,4,wood,oak,wood)}
+ p(x,y,3,48,wood);p(x+w-3,y,3,48,wood);box(x-1,y-3,w+2,5,oak)
+}
+function rug(x,y,w,h,c,d){
+ box(x,y,w,h,c,d);box(x+3,y+3,w-6,h-6,c,paper)
+ for(let xx=x+6;xx<x+w-6;xx+=9){p(xx,y+1,4,1,paper);p(xx,y+h-2,4,1,paper)}
+ for(let yy=y+3;yy<y+h;yy+=4){p(x-2,yy,3,1,paper);p(x+w-1,yy,3,1,paper)}
+ if(w>60)for(let i=-2;i<=2;i++)for(let j=-6;j<=6;j++)p(x+w/2+i*15+Math.abs(j),y+h/2+j,2,1,d)
+}
+function desk(x,y,w,metal=false){
+ shade(x,y+16,w);for(let xx of [x+3,x+w-8])box(xx,y+7,6,13,metal?blue:wood)
+ slab(x,y,w,12,metal?steel:oak,metal?white:sun,metal?blue:wood)
+ for(let i=6;i<w-9;i+=13)p(x+i,y+5,7,1,metal?blue:wood)
+}
+function mug(x,y){box(x+5,y-5,4,4,paper);box(x,y-7,7,8,white);p(x+1,y-6,5,2,wood);p(x+1,y-2,5,2,sea)}
+function parcel(x,y,w=18){shade(x,y-1,w);slab(x,y-15,w,16,oak,sun,wood);p(x+w/2-2,y-14,4,6,paper);p(x+3,y-6,6,3,paper);p(x+4,y-5,3,1,wood)}
+function stairs(){
+ box(265,20,54,60,ink2)
+ for(let i=0;i<9;i++){let x=270+i*2,y=24+i*6;slab(x,y,26,8,wood,oak,ink2);p(x+1,y+1,24,1,sun);p(x-2,y-5,3,12,wood);p(x-3,y-6,5,2,sun)}
+ p(291,49,3,12,white);for(let i=0;i<6;i++)p(292-i,r?60-i:49+i,i*2+1,1,white)
+}
+function padDrone(x,y,i){BirdMechanic.drawSwift(g,x,y,.51,BirdMechanic.dockPose(ms.drones[i],ms.minute),t,'down')}
+function plans(x,y){box(x,y,32,21,blue);p(x+2,y+2,28,17,'#4784ae');box(x+11,y+7,10,7,blue,white);p(x+7,y+10,18,1,white);for(let i of [4,21])p(x+i,y+6,7,2,white);p(x+3,y+16,10,1,aqua);p(x+25,y+16,4,1,sun)}
+// cutaway shell
+p(0,0,340,202,'#192740')
+for(let i=0;i<100;i++)p(i*71%340,i*19%202,2,1,'#364c68')
+box(8,9,324,186,ink2,ink);box(12,13,316,177,shop?'#728da3':'#f9d596')
+for(let i=15;i<325;i+=12){p(i,15,1,54,shop?'#5c738b':'#e6ad71');p(i+1,15,1,52,shop?'#92a9b9':'#ffe5ab')}
+p(14,59,312,15,shop?blue:wood);p(14,61,312,2,shop?steel:oak)
+p(14,73,312,111,shop?'#445471':'#925139')
+for(let y=74;y<184;y+=10)for(let x=14-((y-74)%20?18:0);x<326;x+=36){
+ let a=Math.max(x,14),w=Math.min(x+35,326)-a,k=(x*3+y*7)%13
+ p(a,y,w,9,shop?(k<6?'#758ca1':'#6d839b'):(k<6?'#e49b59':'#e9a863'))
+ p(a,y,w,1,shop?'#92a8b6':'#ffc276');if(w>15)p(a+3+k,y+4,6,1,shop?'#688197':'#d58c4b')
+}
+for(let x of [9,322]){slab(x,9,9,181,shop?blue:wood,shop?steel:oak,ink2);p(x+2,14,2,169,shop?steel:oak)}
+slab(8,6,324,10,shop?blue:wood,shop?steel:oak,ink2)
+for(let x of [9,322,100,232])box(x,6,9,11,shop?steel:oak)
+for(let x of [9,197])slab(x,182,134,9,shop?blue:wood,shop?steel:oak,ink2)
+p(143,182,54,9,oak);p(143,182,54,2,sun);p(143,186,54,1,wood)
+rug(150,170,40,10,shop?blue:sea,ink2)
+
+if(!shop)stairs()
+function bunting(x,y,n){
+ for(let i=0;i<n;i++){let h=y+Math.round(4*Math.sin(i/(n-1)*Math.PI));p(x+i*8,h,8,1,wood);for(let j=0;j<3;j++)p(x+i*8+1+j,h+1+j*2,6-j*2,2,[red,sea,sun,blue][i%4])}
+}
+function clock(x,y){
+ box(x,y,16,16,wood);box(x+2,y+2,12,12,paper);const m=miNow();for(const [period,len] of [[720,3],[60,5]])for(let j=0;j<=len;j++)p(x+8+Math.round(j*Math.sin(m*2*Math.PI/period)),y+8-Math.round(j*Math.cos(m*2*Math.PI/period)),1,1,ink);p(x+8,y+8,1,1,red)
+}
+if(r===0){bunting(25,16,10);clock(110,24)}
+if(r===1){bunting(109,16,11);clock(72,26)}
+if(shop){for(let i=0;i<8;i++){p(132+i*10,82,7,2,sun);p(132+i*10,84,4,1,ink)}}
+if(r===0){
+ pane(44,23,51,32);pane(190,21,48,32);lamp(143,31)
+ cabinet(21,60,54,21);cabinet(75,60,48,21)
+ slab(20,55,104,9,oak,sun,wood);box(46,55,22,7,steel);box(49,56,16,5,blue);p(55,50,2,8,ink);p(55,50,6,2,ink);p(59,51,2,3,ink)
+ box(83,54,29,8,ink2);for(let i of [85,100])box(i,55,10,5,red)
+ box(85,46,11,10,sea);p(84,46,13,2,paper);p(89,44,4,2,ink);plant(32,57)
+ slab(126,39,24,42,steel,white,blue);p(127,55,22,2,ink);p(129,59,2,10,white);p(141,45,6,5,red);p(134,42,5,6,paper)
+ shelf(155,34,31);plant(167,31)
+ cabinet(191,62,54,18);box(205,45,26,18,wood);box(207,47,22,12,ink2)
+ for(let i=0;i<5;i++)p(209+i*4,56,2,-2-Math.round(2+2*Math.sin(t*5+i)),aqua)
+ p(218,41,1,5,ink);plant(247,79)
+ rug(24,111,103,57,red,wood)
+ // upholstered sofa
+ shade(30,155,30);slab(30,112,27,44,sea,aqua,blue)
+ for(let y of [115,134]){slab(36,y,20,19,'#61b9ab','#91dfbe',sea);box(33,y+3,10,12,y===115?sun:paper,wood)}
+ for(let y of [110,151])slab(28,y,32,9,sea,aqua,blue)
+ desk(69,133,40);box(86,130,16,11,paper,wood);p(89,133,8,1,wood);p(89,136,6,1,wood);mug(74,138)
+ plant(30,178);lamp(255,34);clock(108,24)
+ rug(204,119,91,48,'#e5b861',wood)
+ for(let x of [215,267]){slab(x,125,17,18,wood,oak,ink2);slab(x,145,17,13,wood,oak,ink2)}
+ desk(222,131,53);box(239,132,17,8,white);p(242,134,10,4,red);p(245,134,3,2,lime);mug(260,136)
+ plant(309,170,2)
+}else if(r===1){
+ pane(120,23,73,32);lamp(102,32)
+ cabinet(24,33,44,48);p(44,37,3,40,wood);box(29,26,20,8,oak);box(42,22,17,8,red)
+ cabinet(72,61,30,19);plant(83,61);mug(93,60)
+ shelf(212,31,44);books(218,28,5)
+ desk(117,65,79);plans(143,52);box(124,58,15,10,ink2);p(126,60,11,5,aqua);p(126,62,6,2,white);mug(180,68)
+ for(let i=0;i<2;i++){
+ let x=132+Math.floor((t*6+i*25)%47),y=32+Math.round(2*Math.sin(t+i))
+ p(x,y,2,1,ink);for(let j of [-1,1])p(x+2*j,y+(Math.sin(t*7+i)>0?-1:1),2,1,ink)
+ }
+ for(let i=0;i<9;i++){p(199+i,52-i,3,5,ink);p(199+i,53-i,2,3,oak)}
+ p(206,43,4,6,ink);p(207,44,2,4,aqua)
+ for(let i=0;i<16;i++){p(203-Math.floor(i/4),55+i,2,1,ink);p(203+Math.floor(i/4),55+i,2,1,ink)}
+
+ // bed with quilt and bolster
+ rug(24,115,105,57,blue,ink2)
+ shade(33,151,76);slab(32,112,9,42,wood,sun,ink2);slab(38,119,70,33,paper,white,steel)
+ if(hero!=='sleep'){
+ slab(40,122,20,22,white,white,steel);slab(61,118,45,31,'#478bc0',aqua,blue);p(64,119,5,29,white)
+ for(let x of [78,96])for(let y of [126,139])star(x,y,paper)
+ }
+ slab(106,131,7,24,wood,oak,ink2)
+ plant(27,177);rug(204,110,90,59,sea,blue)
+ slab(252,110,39,40,red,sun,wood);slab(257,123,29,23,'#ef9762',sun,red);box(261,116,19,10,paper,wood)
+ for(let x of [251,282])slab(x,124,10,28,red,oak,wood)
+ desk(208,139,32);books(212,141,3);mug(227,142)
+ plant(305,176,2);box(271,161,19,5,wood);books(273,161,3)
+}else{
+ shelf(23,33,48,true);shelf(74,33,48,true)
+ for(let i=0;i<4;i++)box(29+i*24,22,16,6,i%2?oak:steel)
+ box(132,21,77,40,ink2)
+ for(let i=136;i<208;i+=5)for(let j=24;j<60;j+=5)p(i,j,1,1,blue)
+ plans(138,26)
+ for(let x of [177,188,199]){p(x,33,3,18,steel);p(x-2,28,7,7,steel);p(x,28,3,4,ink2);p(x-1,44,5,9,x===188?red:sun)}
+ desk(132,64,79,true);box(139,54,16,13,red);p(139,58,16,2,ink);p(145,57,4,4,sun);box(185,56,20,10,blue);p(188,58,9,4,aqua)
+ pane(237,24,65,32,false);lamp(221,31)
+ cabinet(228,62,86,19,true)
+ for(let x of [233,261,289]){box(x,45,22,16,ink2);p(x+2,47,18,10,blue);for(let i=0;i<5;i++)p(x+4+i*3,54-Math.floor(2*Math.sin(t*2+i+x)),3,1,aqua);p(x+7,61,8,2,ink)}
+ // desk & shipping
+ shade(24,155,89);slab(24,123,89,33,blue,steel,ink2);slab(21,117,95,14,oak,sun,wood)
+ for(let x of [32,53,74,95]){box(x,134,13,16,steel);p(x+3,138,7,2,ink2)}
+ box(37,104,23,17,ink);p(39,106,19,12,aqua);p(42,109,10,2,paper);p(42,113,13,1,blue);p(46,121,6,3,ink)
+ box(76,118,13,8,paper);p(78,121,7,1,wood);mug(95,123)
+ parcel(31,173);parcel(51,172,22);parcel(44,159)
+ // Upholstered chair beside the reception counter
+ shade(115,148,28)
+ for(const x of [118,137])box(x,137,4,12,steel)
+ slab(116,120,26,18,blue,steel,ink2);box(119,123,20,10,aqua)
+ slab(115,135,28,7,blue,aqua,ink2)
+ for(const x of [115,139])slab(x,131,4,9,wood,oak,ink2)
+ // charging bays and active drone
+ box(214,115,97,53,ink2);box(217,118,91,47,blue,steel)
+ for(let i=0;i<11;i++)for(let j=0;j<4;j++)p(218+i*8+j,119+j,4,1,sun)
+ box(285,88,32,21,blue);p(287,90,28,6,steel)
+ for(let i=0;i<4;i++){box(288+i*7,85,5,10,ink);p(289+i*7,88,3,5,i<3?lime:red)}
+ p(290,101,20,3,aqua);p(298,99,4,7,aqua)
+ for(let x of [241,283]){
+ box(x-17,126,35,31,blue,aqua);p(x-6,135,3,13,paper);p(x+4,135,3,13,paper);p(x-6,140,13,3,paper)
+ for(let i=0;i<5;i++)p(x-12+i*5,160,4,2,i<Math.round((ms.drones[x===241?0:1]?.charge||0)/20)?lime:ink2)
+ }
+ ms.drones.slice(0,2).forEach((d,i)=>{if(!d.flying)padDrone(241+i*42,137,i)})
+ for(let j=2;j<ms.drones.length;j++)if(!ms.drones[j].flying)padDrone(155+(j-2)*31,143,j)
+}
+if(['repair','invent','drone'].includes(hero)&&r!==0){
+ const x=hero==='drone'?242:shop?168:156,y=hero==='drone'?169:103
+ shade(x-25,y-1,50);slab(x-25,y-11,50,7,shop?steel:oak,shop?white:sun,shop?blue:wood)
+ for(let i of [-23,18])box(x+i,y-4,5,5,shop?blue:wood)
+ box(x-23,y-15,7,5,red);p(x+16,y-14,6,4,paper)
+}
+if(!shop){for(let i=0;i<5;i++){let x=131+(i*43)%61,y=87+(i*47)%70;if(Math.sin(t*2+i)>.65)star(x,y,paper)}}
+if(hero==='sleep'&&r===1){slab(40,122,20,22,white,white,steel);g.save();g.beginPath();g.rect(43,105,57,31);g.clip();BirdMechanic.renderActor(g,65,149,41,'sleep',t);g.restore()
+ slab(59,128,47,21,'#478bc0',aqua,blue);p(61,129,5,17,white)
+ for(let x of [74,86,98])star(x,136,paper)}
+}
+const rooms={
+ names:['08号宅 · 一楼','08号宅 · 二楼','好鸟维修店'],
+ areas:[
+ [['茶水台',79,66,78,103,'drink'],['收音机',216,55,212,106,'listen'],['休息区',46,130,65,167,'nap'],['餐桌',248,139,249,164,'eat'],['上楼',290,52,299,102,'up']],
+ [['衣柜',45,52,49,102,'idle'],['窗边发明桌',155,63,156,103,'invent'],['书架',234,55,230,102,'read'],['床',68,133,84,164,'sleep'],['阅读角',270,134,265,161,'read'],['下楼',288,54,299,102,'down'],['窗边观鸟',187,31,198,103,'sky']],
+ [['零件柜',69,50,68,103,'checkItem'],['维修工作台',170,51,168,103,'repair'],['调度屏',270,52,268,104,'remote'],['接待台',67,128,87,166,'talk'],['充电坪',260,141,242,169,'drone'],['打包区',43,164,98,169,'carry'],['休息椅',129,135,129,147,'sit'],['水杯',95,121,99,166,'drink']]
+ ],r:-1,live:false,clock:0,x:170,y:179,path:[],spot:null,
+ actorRoom:-1,inspect:-1,
+ start(r,live=false){
+ if(preview)previewMotion('')
+ trackAir=false;this.live=live
+ if(live)follow=true
+ this.view(r)
+ },
+ view(r){
+ this.r=r;this.inspect=-1;$('indoors').hidden=r<0
+ if(r>=0)this.tabs()
+ },
+ tabs(){
+ $('roomTabs').innerHTML=this.names.map((n,i)=>'<button class="'+(i===this.r?'on':'')+'" onclick="rooms.start('+i+')">'+n+'</button>').join('')+'<button onclick="locateM();rooms.live=true">跟随她</button>'
+ $('roomUse').innerHTML=this.areas[this.r].map((a,i)=>'<button onclick="rooms.visit('+i+')">'+a[0]+'</button>').join('')
+ },
+ exit(){trackAir=false;this.live=false;this.view(-1)},
+ visit(i){
+ const a=this.areas[this.r][i]
+ if(a[5]==='up'||a[5]==='down')this.start(1-this.r)
+ else this.inspect=this.inspect===i?-1:i
+ },
+ goto(i){
+ const a=this.areas[this.actorRoom][i];if(!a)return
+ this.spot=a;this.path=[]
+ const mid=105
+ if(this.y>111&&this.y<181&&this.x!==170)this.path.push([170,this.y])
+ if(a[4]>111){if(this.y<=111)this.path.push([170,mid]);this.path.push([170,168],[a[3],168])}
+ else {if(this.y>111)this.path.push([170,mid]);this.path.push([a[3],mid])}
+ this.path.push([a[3],a[4]])
+ },
+ floor(){
+ if(mech.trip()||pilot.path.length||pilot.next!==null)return -1
+ if(pilot.at===dest(homes[7])&&mech.where()===11)return ['eat','drink','listen','nap'].includes(actual)?0:1
+ if(pilot.at===dest('维修厂')&&mech.where()===0)return 2
+ return -1
+ },
+ update(dt){
+ if(preview)return
+ const target=this.floor()
+ if(target<0){
+ this.actorRoom=-1;this.cross=false;this.spot=null;this.path=[]
+ }else{
+ if(this.actorRoom<0||(target===2)!==(this.actorRoom===2)){
+ this.actorRoom=target===2?2:0;this.x=170;this.y=178;this.spot=null;this.path=[];this.cross=false
+ }
+ if(this.actorRoom!==target){
+ if(!this.cross){this.cross=true;this.goto(this.actorRoom===0?4:5)}
+ }else{
+ this.cross=false
+ let i=target===1&&actual==='read'?4:target===2&&(actual==='idle'||actual==='listen'||/发呆|等无人机空闲/.test(ms.action))?6:this.areas[target].findIndex(a=>a[5]===actual)
+ if(i<0)i=target===0?2:target===1?4:actual==='eat'||actual==='nap'?3:2
+ if(this.spot!==this.areas[target][i])this.goto(i)
+ }
+ }
+ this.clock+=dt
+ let k=this.spot?.[5]==='sit'&&actual!=='listen'?'sit':actual,face='down'
+ if(this.path.length){
+ let [x,y]=this.path[0],dx=x-this.x,dy=y-this.y,l=Math.hypot(dx,dy),v=dt*113
+ if(l<=v){this.x=x;this.y=y;this.path.shift()}else{this.x+=v*dx/l;this.y+=v*dy/l}
+ k='walk';face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'
+ if(!this.path.length){
+ this.clock=0
+ if(['up','down'].includes(this.spot?.[5])){
+ this.cross=false;this.actorRoom=1-this.actorRoom;this.spot=null;this.x=299;this.y=99
+ }
+ }
+ }
+ if(this.live){
+ const next=trackAir?(mech.air().some(Boolean)?-1:2):this.actorRoom
+ if(this.r!==next)this.view(next)
+ }
+ if(this.r<0)return
+ const g=$('insideArt').getContext('2d'),here=this.actorRoom===this.r,m=miNow()
+ g.imageSmoothingEnabled=false
+ drawRoom(g,this.r,time,m%1440>=1080||m%1440<360,here?k:'idle')
+ if(here&&(k!=='sleep'||this.r!==1))BirdMechanic.renderActor(g,Math.round(this.x),Math.round(this.y),41,k,this.clock,face,true,false)
+ const a=this.areas[this.r][this.inspect]
+ if(a){g.fillStyle='#ffcf50';for(let j=0;j<5;j++)g.fillRect(a[1]-4+j,a[2]-16+j,9-2*j,1)}
+ const status=here?(this.path.length?'走向'+(this.spot?.[0]||'楼梯'):(this.spot?.[0]||'')+' · '+(k==='sit'?'坐着休息':ms.action)):('她在'+(this.names[this.actorRoom]||'室外')+' · '+ms.action)
+ $('roomInfo').textContent=roomTime(m)+(paused?' · 已暂停':'')+'　'+status+(this.r===2?'　零件 '+ms.parts+' · 无人机 '+ms.drones.length+' 架':'')+(this.live&&trackAir?' · '+airText:'')
+ for(const [i,b] of [...$('roomUse').children].entries())b.classList.toggle('on',this.inspect>=0?i===this.inspect:here&&this.spot===this.areas[this.r][i])
+ }
+}
+$('insideArt').onclick=e=>{
+ const b=e.target.getBoundingClientRect(),x=(e.clientX-b.left)*340/b.width,y=(e.clientY-b.top)*202/b.height
+ if(y>176&&Math.abs(x-170)<30){rooms.exit();return}
+ let near=rooms.areas[rooms.r].map((a,i)=>[Math.hypot(x-a[1],y-a[2]),i]).sort((a,b)=>a[0]-b[0])[0]
+ if(near[0]<47)rooms.visit(near[1])
+}
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shopDialog').open)rooms.exit()})
+
+
 function render2(){
  Wd=view.clientWidth;Ht=view.clientHeight
  let d=Math.min(2,devicePixelRatio)
@@ -2563,7 +2334,7 @@ for(let i=0;i<300;i++){let x=(i*179.4)%(Wd+100)-50,y=(i*327.53)%Ht;C.fillStyle=i
 for(let i=0;i<7;i++)local(Math.floor((i*287+pt*9)%(Wd+240)-120),Ht*(.19+.08*(i%4)),1,()=>grid(6,p=>{p(-14,0,28,2,'#c2f6fc');p(-13,-2,26,3,F);p(-10,-4,17,3,F);p(-6,-6,9,3,F)}))
 for(let i=0;i<Wd+120;i+=60){tree(i,Ht*.73,1.4+.6*sn(i));}rect(0,Ht*.71,Wd,Ht*.3,'#92cf66',0,null);rect(0,Ht*.754,Wd,Ht*.2,'#e2ae64',0,null);rect(0,Ht*.765,Wd,Ht*.18,'#ffde99',0,null);for(let i=0;i<70;i++){C.fillStyle=i%2?'#ffedbb':'#f2c780';C.fillRect(i*311%Wd,Ht*(.78+i%16*.01),17,5)}
  let k=(paired.includes(preview)?Math.min(Ht/260,Wd/266):Math.min(Ht/260,Wd/196))*az
- local(Wd/2-(['up','down'].includes(viewDir)&&['cart','carry'].includes(preview)?0:preview==='cart'?(viewDir==='left'?-38:38):['sky','remote','carry'].includes(preview)?13:0)*k,Ht*.78,k,()=>girl(preview,pt,['cart','carry','walk','rush'].includes(preview)?viewDir:'right',preview!=='cart'||viewLoaded));return}
+ local(Wd/2-(['up','down'].includes(viewDir)&&['cart','carry'].includes(preview)?0:preview==='cart'?(viewDir==='left'?-38:38):['sky','remote','carry'].includes(preview)?13:0)*k,Ht*.78,k,()=>girl(preview,pt,['idle','cart','carry','walk','rush'].includes(preview)?viewDir:'right',preview!=='cart'||viewLoaded));return}
  unit=Math.min(Wd/33,Ht/29)*zoom
  let [cx,cy]=screen(V())
  const at=(x,z,k,fn)=>local(cx+x*1.26*unit,cy+z*unit,unit*k,fn)
@@ -2609,7 +2380,7 @@ at(-1.85,12.52+.055*sn(time),.032,()=>grid(3,p=>{p(-16,3,32,1,'#c4ffff');p(-1,-2
  }
  if(drop&&time<drop.end){let p=P[drop.at];at(p.x,p.z,.019,()=>cargo(35,-16,1.2))}
  for(let f of folk){
- let p=displayPoint(f);if(!health(f))continue
+ let p=displayPoint(f);if(!health(f)||f===pilot&&occupiedBuilding())continue
  at(p.x,p.z,f===pilot?.0118:.019,()=>{if(selected===f.i)el(0,0,31,9,'#fff4af88',F,2)
  if(f===pilot&&['walk','rush','cart','carry'].includes(actual)){
  let j=mech.trip()
@@ -2623,9 +2394,25 @@ at(-1.85,12.52+.055*sn(time),.032,()=>grid(3,p=>{p(-16,3,32,1,'#c4ffff');p(-1,-2
  }
  return}
  let partner=chat&&(chat.a===f?chat.b:chat.b===f?chat.a:null);if(f.i!==3&&f.i!==8&&(partner?partner.o.position.x<p.x:Math.sin(f.o.rotation.y)<-.2))C.scale(-1,1)
- girl(actual,time-actionStart)})
+ girl(actual,time-actionStart,actual==='idle'?'down':'right')})
  hit(p.x,p.z-.63,.46,.72,{person:f.i})}
- hangar.forEach(({o,parcel},i)=>{let p=o.position;at(p.x,p.z-1.45-.09*sn(time*4+i),.021,()=>{el(0,63,16,4,'#16475f33',null);uav(time,parcel.visible)})})
+ const occupied=occupiedBuilding()
+ if(occupied&&health(pilot)){
+  const name=occupied.names.at(-1),roof=occupied.z+.96-(occupied.names.length-1)*.85-(name.endsWith('宅')?26:['维修厂','规划站','修理铺'].includes(name)?30:38)*.066
+  const size=Math.max(1,Math.min(3,Math.round(unit*.017)))
+  const x=Math.round(cx+occupied.x*1.26*unit),y=Math.round(cy+roof*unit)-22*size
+  local(x,y,size,roofBadge)
+  hits.push({x,y,w:18*size,h:18*size,person:pilot.i,inside:true})
+ }
+ hangar.forEach((v,i)=>{
+ if(!v.out)return
+ const pos=v.o.position
+ at(pos.x,pos.z,.031,()=>{
+ C.fillStyle='#19345955';C.fillRect(-11+3*v.alt,0,22-6*v.alt,3)
+ BirdMechanic.drawSwift(C,0,-17-32*v.alt-3*i,.5,v.clip,time,v.dir,v.phase,v.parcel.visible||['lock','drop'].includes(v.clip))
+ })
+ })
+
 }
 
 
@@ -2645,10 +2432,11 @@ start7();
 pilotStep();field(0);showPilot();animatePilot(0)
 let last=performance.now(),u=0
 function frame(t){let dt=Math.max(0,Math.min(.1,(t-last)/1000))*speed;last=t
+if(document.getElementById('swiftStage')){requestAnimationFrame(frame);return}
 if(preview)pt+=dt/speed
 else if(!paused){time+=dt;field(dt);tickEvents();slide(dt);for(let f of folk)walk(f,dt);animatePilot(dt)}
-if(trackAir)center.lerp(flightCam,.19);else if(follow)center.lerp(pilot.o.position.clone().add(V(1.7,0,.6)),.11)
-render2();if(!preview)labels();if(t-u>250){u=t;ui()}requestAnimationFrame(frame)}
+if(trackAir)center.lerp(flightCam,.19);else if(follow)center.lerp(pilot.o.position.clone().add(V(1.7,0,occupiedBuilding()?-1.4:.6)),.11)
+if(trackAir&&!preview&&rooms.r<0)rooms.live=true;rooms.update(paused?0:dt);if(rooms.r<0){render2();if(!preview)labels()}if(t-u>250){u=t;ui()}requestAnimationFrame(frame)}
  $('tariffs').innerHTML=Object.entries(prices).filter(([k])=>!k.endsWith('餐')).map(([k,v])=>'<label>'+k+' · '+v[0]+' <input style="width:64px" type=number min=0 step=.01 value="'+v[1]+'" onchange="if(this.value&&this.checkValidity())prices[this.dataset.item][1]=+this.value;else this.value=prices[this.dataset.item][1]" data-item="'+k+'"> 币</label><br>').join('')
  const board=BirdMechanic.counter($('counterHost'),mech,profiles,'new',stops.map((n,i)=>i===6?'剧场广场':n))
  $('counterHost').addEventListener('bird-order',()=>{ms=mech.state();showPilot()});function panel(k){board.show(k);$('shopDialog').showModal()}
@@ -2674,4 +2462,14 @@ canvas{image-rendering:pixelated}aside{background:#f8edd2!important;border-left:
 #view>nav button{background:#fff3cf;color:#213651}
 #view>nav{gap:6px}.tag{border:2px solid #fff7d9;box-shadow:2px 2px #22314b}
 #movesPanel{background:#ffda7d!important}#mechanic{background:#f8fbf7}
+
+#indoors:not([hidden]){display:flex;flex-direction:column;position:absolute;inset:0;background:#192740;z-index:22;justify-content:center;color:#fff2cd;padding:12px;gap:10px}
+#indoors header,#roomTabs,#roomUse{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+#indoors header{justify-content:space-between}
+#roomStage{flex:1;min-height:0;display:grid;place-items:center;container-type:size}
+#insideArt{width:min(100cqw,168.3168cqh);height:auto;cursor:pointer;image-rendering:pixelated}
+#roomInfo{text-align:center;margin:0 0 6px;color:#ffe6af;font-weight:700}
+#indoors button{background:#344862;color:#fff4d9;border-color:#718aa1!important}
+#indoors button.on{background:#ffd260;color:#192740}
+@media(max-width:650px){#indoors:not([hidden]){padding:5px;gap:2px}#indoors button,#roomInfo{font-size:11px;padding:3px 5px}}
 </style></html>
