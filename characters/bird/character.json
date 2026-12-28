@@ -1,6 +1,6 @@
 {
   "id": "halfsky.mechanic",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "serviceTitle": "好鸟物流·维修",
   "role": "机械维修师兼无人机物流运营者",
   "entry": "bird.js",
@@ -34,12 +34,19 @@
     "eat": "端碗吃饭",
     "drink": "喝水",
     "listen": "听音乐剧",
-    "greet": "打招呼",
-    "talk": "聊天",
     "read": "翻书",
     "sick": "身体不适",
-    "stretch": "起床伸懒腰",
-    "trade": "交换旧件"
+    "trade": "交换旧件",
+    "greet": "擦肩招呼",
+    "talk": "交谈",
+    "passItem": "递接物品",
+    "checkItem": "指认核对",
+    "teamLift": "双人搬运",
+    "inspect": "演示验收",
+    "stop": "受惊拦停",
+    "yieldWay": "让行改道",
+    "decline": "拒绝委托",
+    "treat": "接受治疗"
   },
   "locations": [
     "维修铺",

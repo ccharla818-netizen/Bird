@@ -1,7 +1,7 @@
 (function(root){
 'use strict'
 if(root.BirdMechanic)return
-const ID='halfsky.mechanic',cfg={id:ID,version:'1.6.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1}}
+const ID='halfsky.mechanic',cfg={id:ID,version:'1.7.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1}}
 const priv={};
 (function(root){
   const presets={烤箱:[2,'次'],灶具:[1,'次'],农业机械:[4,'次'],医疗设备:[2,'次'],对讲机:[3,'天'],音响:[5,'场'],冰柜:[4,'天'],家电:[1,'天'],规划设备:[2,'天']}
@@ -59,7 +59,7 @@ const jobs=['小发明','检修烤箱','修灌溉泵','配送急药','交换旧�
 const desc=['鸟类拟人 · 兼营无人机物流','为她备餐，请她修烤箱、送早点。','兼营农田，托她检修灌溉泵。','在教堂提供治疗，托她为居民急送药品。','交流机械改造，每天首次交流增加 2 经验。','委托她把图纸送往执法所。','弄乱调度面板，暂停两个营业步。','协助追回失窃的零件，也会送修对讲机。','午休为她演奏，委托她调整音箱。','趁人不注意拿走两件库存，可找执法者。','每周签约补货，按正常运费七五折取整。晚上出售研发书籍，也会送修冰柜。']
 const colors=['#b26ac7','#ed784d','#70934d','#6884cd','#a87958','#367c86','#d84446','#385981','#d35787','#50475e','#eb9d36','#b86b49']
 const xy=i=>[[80,108],[244,108],[410,108],[663,108],[80,266],[244,266],[410,266],[663,266],[80,420],[663,420],[410,420],[244,420]][i]
-const road=i=>opts.coords?opts.coords(i):[xy(i)[0],xy(i)[1]+33]
+const road=i=>i===-1?[680,141]:opts.coords?opts.coords(i):[xy(i)[0],xy(i)[1]+33]
 const pretty=c=>c.startsWith('聊天')?'与'+people[+c.slice(2)]+'聊天':c;let S,sel=0,running=false,dt=0,prev=0,anim=0,was=true
 const tick=()=>S.n%48,day=()=>1+Math.floor(S.n/48),hour=()=>String(tick()>>1).padStart(2,'0')+(tick()%2?':30':':00'),log=x=>S.log.unshift([day(),hour(),x]),F=()=>(1-Math.exp(-.04*S.perf))/(1-Math.exp(-4)),V=()=>10+10*F(),M=()=>5+5*F()
 const bot=()=>({d:100,b:100,f:null})
@@ -229,6 +229,7 @@ function assign(min){
  let q=pending()
  if(q.filter(j=>j.type==='急单').length>=2)S.burst=min+60
  for(let d of S.bots){if(S.e<2||!q.length)break;if(launch(q[0],d,min))q.shift()}
+ if(!q.length&&S.e>=2)sendCity(min)
 }
 let flown=0;function fleet(until=30){
  if(!flown)for(let d of S.bots)d.trace=[]
@@ -239,6 +240,7 @@ let flown=0;function fleet(until=30){
  let f=d.f;d.trace.push(f?{...f}:null)
  if(f){
  bucket().busy++;f.age++
+ if(f.cityWeek){cityMinute(d,f,min);continue}
  if(!f.aborted&&!f.self&&f.age===f.a+4)handover(f.j,'运输中','无人机 '+(1+S.bots.indexOf(d)))
  if(!f.aborted&&f.age===f.sign){if(f.self){S.lunch=2;log('午饭已送到，免配送费')}else{f.j.at=min+1;delivered(f.j);bucket().air++;d.count=(d.count||0)+1;d.income=cash((d.income||0)+f.j.price)}}
  if(f.age>=f.t){d.km=(d.km||0)+f.L/1000;d.f=null}
@@ -257,19 +259,45 @@ function spendEnergy(v){S.e=cap(Math.round((S.e-v*(S.h>=30&&S.h<=60?1.1:1))*10)/
 function inventions(){
  return S.inventions??={made:0,stock:0,sold:0,income:0,batches:[]}
 }
+const salePrice=10, itemKg=0.5, cityMeters=3000
+function sendCity(min){
+ const v=inventions(), batch=v.batches.find(b=>b.transport&&!b.paid&&b.delivered<b.quantity)
+ if(!batch||min<batch.week*10080||S.bots.some(d=>d.f?.cityWeek))return
+ const pieces=Math.min(batch.quantity-batch.delivered,Math.floor(M()/itemKg))
+ const mass=pieces*itemKg,L=2*cityMeters,cost=Math.ceil(L/500+mass*2)
+ const d=S.bots.find((d,i)=>!d.f&&!(i===0&&S.check)&&S.service?.d!==d&&!(d.readyAt>min)&&d.d>=30&&d.b>=cost+10)
+ if(!d)return
+ const leg=Math.ceil(cityMeters/(15*V())),sign=4+leg+2
+ d.f={cityWeek:batch.week,pieces,j:{id:'city-'+batch.week,c:'小发明外销'},age:0,from:0,to:-1,a:0,b:leg,r:leg,t:sign+leg,sign,L,mass,cost,wear:2,fast:false}
+ d.b-=cost;d.d-=2;spendEnergy(2);S.dispatched=true
+ batch.trips++;batch.drone=S.bots.indexOf(d)+1
+ log('第 '+batch.week+' 周外销 · 无人机 '+batch.drone+' 发往城外 · '+pieces+' 件 · 往返 '+L/1000+' km · 电量 −'+cost+' · 耐久 −2')
+}
+function cityMinute(d,f,min){
+ const batch=inventions().batches.find(b=>b.week===f.cityWeek)
+ if(f.age===f.sign){
+  batch.delivered+=f.pieces;bucket().air++;d.count=(d.count||0)+1
+  log('大城市签收 '+f.pieces+' 件小发明 · 本批 '+batch.delivered+'/'+batch.quantity+' · 无人机返航')
+  settleExports(min+1)
+ }
+ if(f.age>=f.t){
+  d.km=(d.km||0)+f.L/1000;d.f=null;batch.returned=(batch.returned||0)+1
+  log('外销无人机 '+batch.drone+' 已返回维修铺')
+ }
+}
 function salesView(){
  const v=inventions(),quantity=Math.floor(v.made*2/3)
  const reserved=v.batches.reduce((n,b)=>n+(b.paid?0:b.quantity),0)
- return {week:week()+1,made:v.made,quantity,expected:quantity*15,unitPrice:15,
+ return {week:week()+1,made:v.made,quantity,expected:quantity*salePrice,unitPrice:salePrice,flight:S.bots.find(d=>d.f?.cityWeek)?.f?.cityWeek||null,
  stock:v.stock,reserved,available:v.stock-reserved,sold:v.sold,income:v.income,
  last:v.batches.length?{...v.batches[v.batches.length-1]}:null}
 }
 function settleExports(minute){
  const v=inventions()
  for(const b of v.batches){
-  if(b.paid)continue
+  if(b.paid||(b.transport&&b.delivered<b.quantity))continue
   try{
-   pay([['大城市',ID,b.amount]],'小发明外销 · 第 '+b.week+' 周 · '+b.quantity+' 件 × 15 币',session+'-exports-'+b.week,minute)
+   pay([['大城市',ID,b.amount]],'小发明外销 · 第 '+b.week+' 周 · '+b.quantity+' 件 × '+(b.amount/b.quantity)+' 币',session+'-exports-'+b.week,minute)
   }catch(e){
    if(!b.alert){b.alert=true;log('第 '+b.week+' 周外销待收款 · '+e.message)}
    continue
@@ -281,8 +309,9 @@ function settleExports(minute){
 }
 function closeSalesWeek(){
  const v=inventions(),quantity=Math.floor(v.made*2/3)
- v.batches.push({week:S.n/336,made:v.made,quantity,amount:15*quantity,paid:quantity===0})
+ v.batches.push({week:S.n/336,made:v.made,quantity,amount:salePrice*quantity,transport:true,delivered:0,trips:0,returned:0,paid:quantity===0})
  v.made=0
+ if(quantity)log('每周外销备货 · '+quantity+' 件，等待自有无人机')
  settleExports(S.n*30-1)
 }
 
@@ -517,7 +546,7 @@ function settleRecord(j,end,late){
  closed.unshift({...detail(j),progress:100,refund,end,status:j.stop||j.loss|| (late?'逾期交付':j.defer?'延期交付':'已完成')})
 }
 function inspect(){
- return {speed:V()*.9,capacity:M(),notice:S.notice,orders:S.q.map(detail).concat(closed.map(j=>dues.has(j.id)?{...j,status:'待结算'}:j)),ledger:journal.map(e=>({...e})),history:S.log.slice(0,50),hunger:S.b,water:S.w,meals:S.meals,sleep:S.sleep/2,work:S.workN/2,friend:S.friend.slice(),people,places,boost:S.book?2:1,study:S.study,supply:S.supply*30,earned:S.earn,spent:S.spent,late:S.late,air:S.bots.map(d=>({km:(d.km||0).toFixed(2),count:d.count||0,repairs:d.repairs||0,income:d.income||0,load:d.f&&!d.f.aborted&&d.f.age>=d.f.a+4&&d.f.age<d.f.sign?d.f.mass:0,order:d.f?.j.id,eta:d.f?d.f.t-d.f.age:0,trips:Math.max(0,Math.min(Math.ceil((d.d-29)/2),Math.floor((d.b-10)/10))),battery:d.b,hp:d.d,route:d.f?[d.f.from,d.f.to]:null,progress:d.f?Math.floor(100*d.f.age/d.f.t):0,mode:d.f?.fast?'高耗能':'普通',status:d.f?(d.f.age>=d.f.sign?'返航':d.f.age<d.f.a+4?'取货':'送货'):d.d<30?'停飞':d.b<100?'充电':'待命'}))}
+ return {speed:V()*.9,capacity:M(),notice:S.notice,orders:S.q.map(detail).concat(closed.map(j=>dues.has(j.id)?{...j,status:'待结算'}:j)),ledger:journal.map(e=>({...e})),history:S.log.slice(0,50),hunger:S.b,water:S.w,meals:S.meals,sleep:S.sleep/2,work:S.workN/2,friend:S.friend.slice(),people,places,boost:S.book?2:1,study:S.study,supply:S.supply*30,earned:S.earn,spent:S.spent,late:S.late,air:S.bots.map(d=>({km:(d.km||0).toFixed(2),count:d.count||0,repairs:d.repairs||0,income:d.income||0,load:d.f&&!d.f.aborted&&d.f.age>=d.f.a+4&&d.f.age<d.f.sign?d.f.mass:0,order:d.f?.j.id,eta:d.f?d.f.t-d.f.age:0,trips:Math.max(0,Math.min(Math.ceil((d.d-29)/2),Math.floor((d.b-10)/10))),battery:d.b,hp:d.d,route:d.f?[d.f.from,d.f.to]:null,progress:d.f?Math.floor(100*d.f.age/d.f.t):0,mode:d.f?.fast?'高耗能':'普通',cityWeek:d.f?.cityWeek,status:d.f?.cityWeek?(d.f.age>=d.f.sign?'城外返航':'外销配送'):d.f?(d.f.age>=d.f.sign?'返航':d.f.age<d.f.a+4?'取货':'送货'):d.d<30?'停飞':d.b<100?'充电':'待命'}))}
 }
 const warehouse=opts.stock||[], weeks=new Set(), records={},seenTools=new Set()
 function bucket(n=day()){return records[n]??={work:0,sleep:0,manual:0,air:0,busy:0,available:0,xp:0,parts:0,done:0,late:0,failed:0}}
@@ -562,7 +591,7 @@ function monitor(){
 }
 function report(range='day'){
  const first=range==='all'?1:range==='week'?week()*7+1:day()
- let r={exports:0,exportDue:salesView().reserved*15,delivery:0,repair:0,other:0,compensation:cash([...dues.values()].reduce((n,v)=>n+(v.j.loss?v.j.value:0),0)),cost:0,life:0,partsCost:0,pending:cash([...dues.values()].reduce((n,v)=>n+v.j.price,0)),escrow:cash(S.q.reduce((n,j)=>n+(j.paid||0),0))}
+ let r={exports:0,exportDue:inventions().batches.reduce((n,b)=>n+(!b.paid&&(!b.transport||b.delivered===b.quantity)?b.amount:0),0),delivery:0,repair:0,other:0,compensation:cash([...dues.values()].reduce((n,v)=>n+(v.j.loss?v.j.value:0),0)),cost:0,life:0,partsCost:0,pending:cash([...dues.values()].reduce((n,v)=>n+v.j.price,0)),escrow:cash(S.q.reduce((n,j)=>n+(j.paid||0),0))}
  for(const [d,b] of Object.entries(records))if(+d>=first)for(let k in b)r[k]=(r[k]||0)+b[k]
  for(const e of journal)if(e.id===ID&&e.minute>=(first-1)*1440){
  if(e.delta>0){let id=Number(e.note.match(/^#(\d+)/)?.[1]);r[e.note.startsWith('小发明外销 · ')?'exports':!id?'other':closed.find(j=>j.id===id)?.type==='维修'?'repair':'delivery']+=e.delta}
@@ -710,15 +739,15 @@ function autoGear(host,actor){
  return ()=>{clearInterval(timer);if(typeof unlock==='function')unlock();if(typeof unuse==='function')unuse();if(typeof off==='function')off();stop?.();if(created)target.remove()}
 }
 
-const clips={cart:'推车送大件',carry:'双手抱箱',walk:'步行',rush:'小跑赶路',repair:'维修设备',drone:'检修无人机',remote:'遥控派飞',invent:'拼装小发明',sky:'发呆观鸟',nap:'打盹',sleep:'睡觉',eat:'端碗吃饭',drink:'喝水',listen:'听音乐剧',greet:'打招呼',talk:'聊天',read:'翻书',sick:'身体不适',stretch:'起床伸懒腰',trade:'交换旧件'}
+const clips={cart:'推车送大件',carry:'双手抱箱',walk:'步行',rush:'小跑赶路',repair:'维修设备',drone:'检修无人机',remote:'遥控派飞',invent:'拼装小发明',sky:'发呆观鸟',nap:'打盹',sleep:'睡觉',eat:'端碗吃饭',drink:'喝水',listen:'听音乐剧',read:'翻书',sick:'身体不适',trade:'交换旧件',...{"greet":"擦肩招呼","talk":"交谈","passItem":"递接物品","checkItem":"指认核对","teamLift":"双人搬运","inspect":"演示验收","stop":"受惊拦停","yieldWay":"让行改道","decline":"拒绝委托","treat":"接受治疗"}}
 const title='好鸟物流·维修'
 function caption(s){
  const a=s.action
- return /空车/.test(a)?'cart':/自修无人机/.test(a)?'drone':/昏睡|午休/.test(a)?'nap':/医院|医生|昏迷/.test(a)?'sick':/起床|洗漱/.test(a)?'stretch':/交换旧件/.test(a)?'trade':/打招呼/.test(a)?'greet':/聊天/.test(a)?'talk':/赶路/.test(a)?'rush':/推车/.test(a)?'cart':/亲送/.test(a)?'carry':/检修|维修|清点|巡检/.test(a)?'repair':/小发明/.test(a)?'invent':/喝水|饮料/.test(a)?'drink':/吃|用餐/.test(a)?'eat':/音乐/.test(a)?'listen':/读书|读新书/.test(a)?'read':/睡眠/.test(a)?'sleep':/休息/.test(a)?'nap':/步行/.test(a)?'walk':/无人机|派飞/.test(a)?'remote':'sky'
+ for(const [id,label] of Object.entries({"greet":"擦肩招呼","talk":"交谈","passItem":"递接物品","checkItem":"指认核对","teamLift":"双人搬运","inspect":"演示验收","stop":"受惊拦停","yieldWay":"让行改道","decline":"拒绝委托","treat":"接受治疗"}))if(a.includes(label))return id;return /空车/.test(a)?'cart':/自修无人机/.test(a)?'drone':/昏睡|午休/.test(a)?'nap':/医院|医生|昏迷/.test(a)?'sick':/交换旧件/.test(a)?'trade':/打招呼/.test(a)?'greet':/聊天/.test(a)?'talk':/赶路/.test(a)?'rush':/推车/.test(a)?'cart':/亲送/.test(a)?'carry':/检修|维修|清点|巡检/.test(a)?'repair':/小发明/.test(a)?'invent':/喝水|饮料/.test(a)?'drink':/吃|用餐/.test(a)?'eat':/音乐/.test(a)?'listen':/读书|读新书/.test(a)?'read':/睡眠/.test(a)?'sleep':/休息/.test(a)?'nap':/步行/.test(a)?'walk':/无人机|派飞/.test(a)?'remote':'sky'
 }
 function renderActor(ctx,x,y,height,k='sky',t=0,face='right',loaded=true){
- const preview=true
- const C=ctx,I='#233550',B='#2662ce',D='#163e88',A='#56baff',F='#fffbe6',S='#ffdbad',Y='#f7ab42',R='#d96947',M='#427e77',tau=2*Math.PI,sn=Math.sin
+ const preview=arguments[8]===true
+ let C=ctx,I='#233550',B='#2662ce',D='#163e88',A='#56baff',F='#fffbe6',S='#ffdbad',Y='#f7ab42',R='#d96947',M='#427e77',tau=2*Math.PI,sn=Math.sin
 function shape(c,s=I,w=2){if(c){C.fillStyle=c;C.fill()}if(s){C.lineWidth=w;C.strokeStyle=s;C.stroke()}}
 function rect(x,y,w,h,c,r=2,s=I,l=2){C.beginPath();C.roundRect(x,y,w,h,r);shape(c,s,l)}
 function el(x,y,w,h,c,s=I,l=2){C.beginPath();C.ellipse(x,y,w,h,0,0,tau);shape(c,s,l)}
@@ -726,82 +755,390 @@ function line(c,w,...v){C.beginPath();C.moveTo(v[0],v[1]);for(let i=2;i<v.length
 function path(d,c,s=I,w=2){let p=new Path2D(d);if(c){C.fillStyle=c;C.fill(p)}if(s){C.strokeStyle=s;C.lineWidth=w;C.stroke(p)}}
 function local(x,y,k,fn,r=0){C.save();C.translate(x,y);C.scale(k,k);C.rotate(r);fn();C.restore()}
 function str(t,x,y,n,c=I){C.fillStyle=c;C.font='bold '+n+'px "Microsoft YaHei",sans-serif';C.textAlign='center';C.textBaseline='middle';C.fillText(t,x,y)}
-function cargo(x,y,k){local(x,y,k,()=>{rect(-15,-13,30,26,'#d99250');rect(-15,-13,30,6,'#f5c27c');rect(-3,-13,6,13,'#fff2bc',0,null);line(I,2,-10,8,-5,8)})}
+function grid(step,paint){
+ C.save();let m=C.getTransform(),s=m.a*step,h=m.d*step,rx=Math.round;
+ if(Math.abs(m.b)+Math.abs(m.c)<.001){
+ C.resetTransform();paint((x,y,w,v,c)=>{let a=rx(m.e+x*s),b=rx(m.f+y*h);C.fillStyle=c;C.fillRect(a,b,rx(m.e+(x+w)*s)-a,rx(m.f+(y+v)*h)-b)})
+ }else paint((x,y,w,v,c)=>{C.fillStyle=c;C.fillRect(x*step,y*step,w*step,v*step)})
+ C.restore()
+}
+function cargo(x,y,k){local(x,y,k,()=>grid(2,(p)=>{
+ p(-8,-7,16,14,I);p(-7,-6,14,12,'#b86539');p(-7,-6,12,10,'#e99b4b');p(-7,-6,14,2,'#ffda89');p(-7,-4,14,1,'#914531');p(-2,-6,3,6,F);p(-6,2,4,1,I)
+}))}
 function uav(t,parcel){
- for(let a of [-1,1]){line(I,4,0,0,17*a,-6);rect(17*a-4,-11,8,9,B);el(a*17,-12,11,2,'#bdf5ff',I,1);line(I,1.8,17*a-10*sn(31*t),-12,17*a+10*sn(31*t),-12);line(I,2,7*a,1,11*a,9,14*a,9)}
- if(parcel)cargo(0,13,.73)
- rect(-14,-7,28,14,F,7);rect(-9,-4,18,9,D,4,null);el(4,0,2,2,'#60f8ff',null);el(-4,0,2,2,'#60f8ff',null)
+ if(parcel)cargo(0,14,.74)
+ grid(2,p=>{for(let a of [-9,9]){
+ let r=[6,4,2,5][Math.floor(t*25)%4]
+ p(a-r,-8,r*2,2,I);p(a-r+1,-8,r*2-2,1,'#a1f8fe');p(a-2,-6,4,5,I);p(a-1,-6,2,3,A);p(a<0?-9:4,-3,6,2,I);p(a<0?-7:6,2,2,3,I)}
+ p(-8,-3,16,6,I);p(-6,-5,12,9,I);p(-5,-4,10,7,F);p(-7,-2,14,4,F);p(-5,-2,10,5,D);p(-4,-2,8,4,I);for(let x of [-3,1])p(x,-1,2,2,'#65fffc');p(-1,-5,2,1,Y)})
 }
 function girl(k,t,face='right',loaded=true,still=false){
- if(face==='left')return local(0,0,1,()=>{C.scale(-1,1);girl(k,t,'right',loaded,still)})
+ const dst=C,buf=window.pixelBird||(window.pixelBird=document.createElement('canvas')),s=.32
+ if(buf.width!==174){buf.width=174;buf.height=132}
+ C=buf.getContext('2d',{willReadFrequently:true});C.resetTransform();C.clearRect(0,0,174,132);C.save()
+ try{
+ C.translate(77,104);C.scale(s,s);C.lineCap=C.lineJoin='round';pose(k,Math.floor(t*48)/48,face,loaded,still)
+ let im=C.getImageData(0,0,174,132),v=im.data
+ for(let i=0;i<v.length;i+=4){if(v[i+3]<100){v[i+3]=0;continue}
+ v[i+3]=255
+ let key=(v[i]>>3)*1024+(v[i+1]>>3)*32+(v[i+2]>>3),cache=buf.cache||(buf.cache=[]),col=cache[key]
+ if(!col){const palette=buf.palette||(buf.palette='f63546 23213f 22386b 28529a 357ada 63b3ff b7e8ff fff6de 8fbade 88cb81 ffdab0 559568 e99a70 ed8066 ffc354 b7643b 743f38 33577d 5389a5 1c304f 528caa 835351 ffdab0 e99a70 ff5466 ffa134 ffe657 69db76 4bb9ff a276ed 151631 45baff 2184ee ff263d b81844 20396c 305ca3 437fc6 75bbeb afedff 98c2e4 191c39 ffdfbc 79b780 61fff1 255647 adfa60 ffb647 ee7969 243653 143878 175dcc 4691ff 82ddff ffffea 9bc6d9 ffdca6 ffab89 e28251 974428 703732 3e73a3 254a71 ffc04c 67ac81 a4d779 478688 d9503c ffed85 866351 586372 b5ebff'.split(' ').map(h=>h.match(/../g).map(s=>parseInt(s,16))))
+ let min=Infinity;for(let rgb of palette){let dist=(rgb[0]-v[i])**2+(rgb[1]-v[i+1])**2+(rgb[2]-v[i+2])**2;if(dist<min){min=dist;col=rgb}}cache[key]=col}
+ v[i]=col[0];v[i+1]=col[1];v[i+2]=col[2]}
+ C.putImageData(im,0,0)
+ }finally{C.restore();C=dst}
+ C.save();C.imageSmoothingEnabled=false;C.drawImage(buf,-77/s,-104/s,174/s,132/s);C.restore()
+}
+
+
+
+
+
+function pose(k,t,face='right',loaded=true,still=false){
+ if(face==='left')return local(0,0,1,()=>{C.scale(-1,1);pose(k,t,'right',loaded,still)})
  if(still)t=0
- const b=sn(2.5*t),q=sn(5*t),co=Math.cos,side=['walk','rush','cart','carry','sky','drink','greet','talk'].includes(k),work=['repair','drone','invent'].includes(k),moving=['walk','rush','cart','carry'].includes(k),run=k==='rush',a=t*(run?12:k==='cart'?6.5:8),f=sn(a),sick=k==='sick',sleep=k==='sleep',nap=k==='nap',up=k==='sky',listen=k==='listen',eat=k==='eat',drink=k==='drink',read=k==='read',trade=k==='trade',stretch=k==='stretch',u=(1-co(t*1.25))/2,reach=stretch?Math.min(1,u*1.24):0,sw=(1-co(t*3))/2,bl=t%4.1<.135
- const cloth='#527bb1',shade='#304f80',boot='#9d5433',milk='#ffe9bd'
+ const b=sn(2.5*t),q=sn(5*t),co=Math.cos,side=['walk','rush','cart','carry','sky','drink','greet','talk'].includes(k),work=['repair','drone','invent'].includes(k),moving=['walk','rush','cart','carry'].includes(k),run=k==='rush',a=t*(run?12:k==='cart'?6.5:8),f=sn(a),sick=k==='sick',sleep=k==='sleep',nap=k==='nap',up=k==='sky',listen=k==='listen',eat=k==='eat',drink=k==='drink',read=k==='read',trade=k==='trade',u=(1-co(t*1.25))/2,reach=0,sw=(1-co(t*3))/2,bl=t%4.1<.135
+ const cloth='#305ca3',shade='#20396c',boot='#191c39',milk='#ffe9bd'
  const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)}
  const sip=smooth(sw*1.28),idea=smooth((t%5-1.55)/.62)*(1-smooth((t%5-3)/.75))
- function limb(x,y,e,h,v,w,d=10,color=cloth){
-  line(I,d+3,x,y,e,h,v,w);line(color,d,x,y,e,h,v,w)
+ function limb(x,y,e,h,v,w,d=10,color=cloth){d+=1.5;
+  line(I,d+5,x,y,e,h,v,w);line(color,d,x,y,e,h,v,w)
  }
- function hand(x,y,r=4.45){el(x,y,r,r,S,I,1.65)}
+ function hand(x,y,r=4.45){local(x,y,1,()=>grid(3.45,p=>{p(-2,-2,5,5,I);p(-1,-1,3,3,S);p(-1,1,3,1,R)}))}
  function arm(x,y,e,h,v,w,c=cloth){
   limb(x,y,e,h,v,w,9,c)
   let ang=Math.atan2(w-h,v-e)
   local(v,w,1,()=>rect(-8,-5.2,5,10.4,shade,1,I,1.1),ang)
   hand(v,w)
  }
- function ear(x,y,left){
- C.save();C.translate(x,y);C.scale(left,1);C.rotate(sick||nap||sleep?.65:up?-.37:.09*b)
- path('M0 7 Q-4 -5 16 -20 Q18 -14 13 -7 L20 -10 Q20 -4 12 0 L17 0 Q12 10 0 7Z',F)
- path('M2 5 L13 -11 L8 -1 L15 -4 L7 5Z','#90d6ff',null)
- el(2,6,2.6,2.6,Y,I,1.25);C.restore()
- }
- function head(x,y,r,profile=side){
- local(x,y,1,()=>{
- let dip=work||read||eat||listen?2.3:stretch?-2.7*reach:0
- let skin=sick?'#95cd86':S
- el(-12,-23,13,11,D);line(Y,4,-21,-21,-5,-27)
- el(0,-3,24,24,B)
+ const dyes={n:'#23213f',d:'#22386b',b:'#28529a',c:'#357ada',h:'#63b3ff',l:'#b7e8ff',w:'#fff6de',a:'#8fbade',f:sick?'#88cb81':'#ffdab0',s:sick?'#559568':'#e99a70',p:'#ed8066',g:'#ffc354',t:'#b7643b',m:'#743f38',u:'#33577d',v:'#5389a5',i:'#1c304f',j:'#528caa',z:'#835351'}
+const frame=still?0:Math.floor(t*(run?16:k==='cart'?8:10))%8
+function paintAt(x,y,fn){
+ let m=C.getTransform(),sx=Math.sign(m.a),ox=Math.round(m.e+x*m.a),oy=Math.round(m.f+y*m.d)
+ C.save();C.resetTransform()
+ function p(i,j,w,h,c){C.fillStyle=dyes[c];C.fillRect(ox+sx*i,oy+j,w*sx,h)}
+ function stamp(i,j,rows){for(let row of rows){let xx=i;for(let c of row){if(c!=='.')p(xx,j,1,1,c);xx++}j++}}
+ fn(p,stamp);C.restore()
+}
+function locks(p,stamp,x,y,profile,back){
+ const flow=still?0:[0,0,1,1,0,0,-1,-1][frame]
+ for(let j=0;j<14;j++){
+ let shift=Math.round((moving?flow:sn(t*2)*.5)*j/14)-(profile?Math.floor(j*(run?.55:.18)):0)
+ let span=profile?4:6
+ for(let u=-span;u<span;u++){
+ const edge=Math.min(u+span,span-1-u)
+ let tip=edge<2?11+edge:u<0?14:13
+ if(j>=tip)continue
+ let col=j>=tip-2||edge===0||(u===-1&&j>9)?'d':'b'
+ p(x+u+shift-(profile?4:0),y+j,1,1,col)
+ }}
+}
+function longHair(back=false){if(!back)paintAt(0,0,(p,s)=>locks(p,s,0,-23,side&&face!=='down',false))}
+function portrait(p,stamp,x,y,profile,back){
+ const a=(i,j,rows)=>stamp(x+i,y+j,rows)
+ const shut=(bl&&!still)||sleep||nap||listen||drink&&sw>.7||eat&&sw>.88
+ if(back){
+ p(x-6,y-4,12,10,'b')
+ a(-9,-9,['..w','..ww..dddddd','..wwddccccccdd','..awccccccccccd','..awcccccccccccd','.dbbcccccccccccd','.dbbcccccccccccd','.dbbbcccccccccbd','.dbbbbccccccbbbd','.ddbbbbbbbbbbbdd','dddbbbbbbbbbbbddd','..dbbbbbbbbbbbd'])
+ a(-4,-5,['hhhh','hh'])
+ a(-5,-2,['cccccbbb','..cccc','...cc'])
+ a(-4,3,['cc','cc','cc','cc','cc'])
+ return}
+ a(-9,-9,['..............w','......dddddd.ww','....ddccccccddw','...dccccccccccw','..dcccccccccccaw','..dcccccccccccbad','.dbcccccccccccbbd','.dbccccccccccbbbd','.dbbbccccccbbbbbd','.dbbbbbbbbbbbbbbd','.ddbbbbbbbbbbbbdd','dddbbddddddddbbddd','..dbbd......dbbd','..dbd........dbd','..dd..........dd'])
  if(profile){
- path('M-13 -13 Q14 -25 20 -6 L20 3 L24 7 L21 9 Q21 21 7 21 L-8 18 Q-15 13 -13 -13Z',skin)
- path('M-18 15 Q-30 5 -22 -13 Q-13 -31 9 -25 Q21 -22 24 -7 Q16 -7 11 -14 L10 -6 Q4 -6 3 -9 L-5 7 L-10 4 L-10 17Z',B)
+ a(-3,-3,['ccccccccb','ccccccbbb','bbbbbfbbbd','bbffffffb','bffffffff','bffffffff','bffffffff','bsfffffff','dbsfffff','d.ddsss'])
+ a(-10,-5,['.ww','..www','aaawww','..aawww','..llaaww','....blaaa','.....dggb','......dbc','......dbb','......dd'])
  }else{
- rect(-21,-16,42,37,skin,15)
- path('M-22 7 Q-30 -26 -2 -27 Q22 -28 23 2 Q13 0 8 -12 Q6 -5 -5 -3 L-3 -10 Q-10 -2 -17 0 L-18 12Z',B)
+ a(-6,-4,['cccccccccccb','ccccccccccbb','bbcccccccbbb','bbbfbbbbffbb','bffffbbffffb','bffffffffffb','bffffffffffb','dffffffffffd','dsffffffffsd','dbsffffffsbd','dd.ssssss.dd'])
+ a(-10,-5,['.ww','..ww','aawww','.laaww','...aaw','....ag'])
  }
- path('M-19 -10 Q-14 -24 4 -22 Q-9 -19 -13 -13Z',A,null)
- line('#82cdff',3,10,-20,14,-17)
- for(let j of profile?[1]:[-1,1]){
- let X=profile?12:j*9
- if(!sick)el(profile?7:j*14,11.7,3.4,1.45,'#eea08b',null)
- local(X,6+dip,1,()=>{
- if(trade)path('M-4 1 Q0 -4 4 1',null,I,2)
- else if(sick){line(I,1.8,-3,-1,3,1);line(I,1.5,-4,-5,3,-7)}
- else if(bl||sleep||nap||listen||stretch||drink&&sw>.7||eat&&sw>.88)path('M-4 0 Q0 4 4 0',null,I,1.8)
- else{let h=work||read?2.6:3.35;el(0,.4,2.65,h,I,null);line(I,1.95,-3.45,1-h,3.45,.8-h);el(.9,-.7,.8,.8,F,null)}
+ a(-4,-5,['hhhh','hh'])
+ a(-2,-2,['cccc','.ccc','..c'])
+ const style=window.birdLook||0,ey=(style===0?2:1)+(up?-1:0)
+ for(let i of profile?[3]:[-3,2]){
+ if(shut||trade)a(i-1,ey+1,trade?['.n.','n.n']:['nnn'])
+ else if(sick)a(i-1,ey,['nn.','..n'])
+ else if(style===0)a(i,ey,['n','n'])
+ else if(style===1){a(i-1,ey,['nnn',!profile&&i>0?'nnw':'wnn',!profile&&i>0?'dcw':'wcd'])}
+ else a(i-1,ey,['nnn',!profile&&i>0?'ndw':'wdn'])
+ }
+ if(!sick){if(profile)a(0,3,['pp']);else a(-5,3,['pp......pp'])}
+ if(style!==0){
+ if(sick)a(-2,4,['.n.n.','n.n.n'])
+ else if(listen||up)a(profile?2:-2,3,['m..m','.ss.'])
+ else if(k==='talk'&&sn(9*t)>.1)a(profile?4:-1,4,['mm','pp'])
+ else a(profile?4:-1,4,[profile?'z':style===1?'ss':'zz'])
+ }
+ if(listen)for(let i of [-8,5])a(i,-1,['.nn','ngg','ngt','ngt','.nn'])
+}
+function head(x,y,r,profile=side,back=false){
+ paintAt(x,y,(p,s)=>{if(back)locks(p,s,0,0,false,true);portrait(p,s,0,up?-1:0,profile,back)})
+}
+function gait(){
+ paintAt(0,0,(p,stamp)=>{
+ const back=face==='up',profile=!back&&face!=='down',carry=k==='carry',cart=k==='cart',held=carry||cart
+ const bob=still?0:[0,0,-1,-1,0,0,-1,-1][frame]*(run?2:1)
+ const x=profile?(run?2:cart?1:0):0,y=-26+bob
+ const swing=still?0:[4,3,0,-3,-4,-3,0,3][frame]
+ const leg=(j)=>{
+ let z=(frame+(j?4:0))%8
+ let dx=still?0:(run?[6,3,0,-4,-6,-6,-2,3]:[4,2,0,-2,-4,-3,0,3])[z]
+ let dy=still?0:(run?[0,0,0,1,4,6,4,2]:[0,0,0,0,1,3,2,1])[z]
+ let ankle=profile?dx+(still?(j?1:-1):0):(j?2:-3),foot=profile?-dy:-dy+(still?0:Math.round(dx*.25)*(back?-1:1))
+ let knee=profile?Math.round(dx*.52+dy*.85):ankle+(j?0:1)
+ for(let i=0;i<7;i++){
+ let f=i/6,xx=Math.round(i<3?(profile?0:ankle)+(knee-(profile?0:ankle))*i/3:knee+(ankle-knee)*(i-3)/3)
+ let yy=Math.round((-10+bob)*(1-f)+(foot-3)*f)
+ p(xx-2,yy,4,2,'n');p(xx-1,yy,2,2,j?'u':'d')
+ }
+ stamp(ankle-2,foot-4,profile?['ntmn','nmmmn','ntttmn','nnnnnn']:['ntmn','nmmn','nttn','nnnn'])
+ }
+ function pack(xx,yy){stamp(xx,yy,['nnnnnnnnnnn','ngggwwwgggn','ntttaaatttn','ngggwwwggtn','nggggggggtn','nggggggggtn','nwwggggggtn','ntttttttttn','nnnnnnnnnnn'])}
+ function wagon(xx,yy){
+ if(loaded){pack(xx-5,yy-11);pack(xx-5,yy-19)}
+ p(xx-8,yy-3,16,2,'n');p(xx-8,yy-3,16,1,'v')
+ for(let i of [-6,4])stamp(xx+i,yy-2,['nnn','nan','nnn'])
+ }
+ if(back&&cart)wagon(0,-15)
+ if(back&&carry)pack(-5,-18)
+ leg(0);leg(1)
+ if(!back)locks(p,stamp,x,y+3,profile,false)
+ function arm(j){
+ let sign=j===1?1:-1
+ let ax=profile?x-1:sign*5,ay=y+8
+ let wx=profile?(held?7:swing*sign+(run?3:0)):sign*6
+ let wy=profile?(held?-13:run?-14-Math.round(sign*swing/2):-10+bob-Math.abs(swing)*.5):-10+bob+(held?-2:Math.round(swing*sign*.7)*(back?-1:1))
+ wy=Math.round(wy)
+ let ex=profile?Math.round((ax+wx)/2)-(run?3:1):sign*6,ey=run?ay+4:Math.round((ay+wy)/2)+1
+ for(let i=0;i<=8;i++){
+ let f=i<4?i/4:(i-4)/4
+ let xx=Math.round(i<4?ax*(1-f)+ex*f:ex*(1-f)+wx*f),yy=Math.round(i<4?ay*(1-f)+ey*f:ey*(1-f)+wy*f)
+ p(xx-2,yy-1,4,3,'i');p(xx-1,yy-1,2,2,i>6?'a':i>4?'u':'v')}
+ stamp(wx-2,wy,['nffn','nssn','.nn.'])
+ }
+ if(profile)arm(-1)
+ stamp(x-5,y+6,['.niwwwwin.','nvutggtuvn','nvuuaauuvn','niaguu gain'.replace(' ',''),'niujjjuuin','niuuuuuuin','niiuuuuiin','nmmmg gmmmn'.replace(' ',''),'nttmggmmmn','nttnuuuuin','nnniiiinnn'])
+ stamp(x-6,y+13,['ngggn','ntttn','nmttn','.nnn.'])
+ if(back)locks(p,stamp,x,y+3,false,true)
+ if(!profile){arm(-1);arm(1)}
+ if(cart&&profile){
+ wagon(21,-1);p(6,-14,5,1,'n')
+ for(let i=0;i<11;i++)p(10+Math.floor(i/3),-14+i,2,1,'i')
+ }else if(cart&&!back){wagon(0,4);p(-6,-12,12,1,'n')}
+ if(carry&&!back)pack(profile?3:-5,-17+bob)
+ if(!profile&&!back&&held)for(let j of [-1,1])stamp(j*6-2,-13,['nffn','nssn','.nn.'])
+ portrait(p,stamp,x,y,profile,back)
+ if(profile)arm(1)
  })
+}
+if(sleep||up||listen||sick){
+ paintAt(0,0,(p,s)=>{
+ const R=Math.round,u=t%4.8,step=(a,b)=>Math.min(1,Math.max(0,(u-a)/(b-a))),pulse=(a,b,c,d)=>step(a,b)-step(c,d)
+ function tiltHead(x,y,angle,profile){
+ const dots=new Map()
+ function place(i,j,w,h,c){for(let a=i;a<i+w;a++)for(let b=j;b<j+h;b++)dots.set(a+b*100,c)}
+ function stamp(i,j,rows){for(let line of rows){let a=i;for(let c of line){if(c!=='.')place(a,j,1,1,c);a++}j++}}
+ portrait(place,stamp,0,0,profile,false)
+ let cos=Math.cos(angle),sin=Math.sin(angle)
+ for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
+ let c=dots.get(R(i*cos+j*sin)+100*R(j*cos-i*sin));if(c)p(x+i,y+j,1,1,c)
  }
- local(profile?17:0,14+dip*.63,1,()=>{
- if(sick)path('M-7 3 Q-5 -2 -2 0 Q0 1 2 -1 Q5 -3 7 3',null,I,1.8)
- else if(k==='talk'||eat&&sw>.79)el(0,0,2.4,1+2.4*Math.abs(sn(t*10)),'#9a4551',I,1.3)
- else if(listen||up)path('M-2.8 -.6 Q0 1.9 2.8 -.6',null,I,1.55)
- else line(I,1.65,-2,0,2,0)
+ }
+ if(sleep){
+ p(-23,-19,3,19,'m');p(-22,-18,1,17,'t');p(20,-10,3,10,'m')
+ p(-21,-9,42,6,'n');p(-21,-9,42,4,'w');p(-20,-5,40,1,'a')
+ p(-20,-12,18,4,'a');p(-19,-13,16,4,'w')
+ p(-8,-18,8,5,'f')
+ s(-19,-24,[
+ '.....ddddd......',
+ '...dbbbbbbb.....',
+ '..dbcccccbffff..',
+ '.dbchhccbbfffff.',
+ '.bchhccbbffnfff.',
+ 'dbccccccfffnfff.',
+ 'dbccccbbbfpffff.',
+ 'dbccbbwwwfpfff..',
+ '.bbbwwwwaabbbd..',
+ '.dbwwaaabbbbbbd.',
+ '..daabbbbbbbddd.',
+ '...dddddddd.....'])
+ let y=-17-R(.65*sn(t*2.7))
+ for(let i=-5;i<20;i++){
+ let top=y+Math.floor(Math.max(0,i-1)/5)+(i>=18?1:0)
+ p(i,top,1,-5-top,'d');p(i,top+1,1,-7-top,i<-2?'l':'v')
+ p(i,top+1,1,2,i<-2?'w':'h')
+ }
+ for(let x of [1,8,15])s(x,-10,['.w.','www','.w.'])
+ for(let i=0;i<2;i++)s(7*i,-29-6*i-R(sn(t*2)),['ddddd','...d.','..d..','.d...','ddddd'])
+ return
+ }
+ let sway=listen?R(1.5*sn(t*3.93)):0,beat=listen?R(Math.max(0,sn(t*7.86))):0
+ let heave=sick?R(4*pulse(.95,1.55,3.25,4.15)):0
+ let X=sway+heave,Y=-26+beat+heave
+ if(sick&&u<.8){dyes.f='#ffdab0';dyes.s='#e99a70'}
+ locks(p,s,X,Y+3,up||heave>0,false)
+ for(let j of [-1,1]){
+ let x=j*3;p(x-2,-10,4,10,'i');p(x-1,-9,2,6,'u');s(x-2,-4,['ntmn','nmmn','nttn','nnnn'])
+ }
+ p(-5,-19,10,12,'i');p(-4,-18,8,10,'u')
+ p(-5,-11,10,2,'m');p(-6,-11,4,4,'t');p(-5,-11,3,1,'g');p(0,-11,2,2,'g')
+ p(-3,-16,6,1,'a');p(-2,-15,4,2,'v')
+ if(up){
+ p(-2,-24,5,7,'s');p(-1,-24,4,6,'f');p(-3,-19,6,2,'g')
+ let look=(1-Math.cos(1.31*t))/2
+ tiltHead(0,-26,-.08-.31*look,true)
+ s(-6,-18,['.iii','ivvi','ivvi','iuui','iuui','iuui','iaai','iffi','issi','.nn.'])
+ for(let j=0;j<3;j++){
+ let x=7+j*8-R(t%4.8*2),y=-38+4*(j%2)+R(sn(3*t+j))
+ s(x,y,sn(t*9+j)>.1?['n.....n','.nn.nn.','...n...']:['.......','.nn.nn.','n..n..n'])
+ }
+ }else if(listen){
+ tiltHead(X,Y,0,false)
+ s(X-8,Y-10,['.....nnnnnn.....','...nnvvvvvvnn...','..nv........vn..','.nv..........vn.','.n............n.','nv............vn','nv............vn','nv............vn','nv............vn'])
+ for(let j of [-1,1]){
+ let x=X+j*7
+ s(x-2,Y-2,['.nnn.','ngggn','ngtgn','ngtgn','ngggn','.nnn.'])
+ let elbow=R(X*.6)+j*8
+ for(let a=0;a<5;a++){let xx=R(j*4+(elbow-j*4)*a/4);p(xx-2,-19+R(a*.45),4,4,'i');p(xx-1,-18+R(a*.45),2,2,'v')}
+ for(let a=0;a<=5;a++){let xx=R(x+(elbow-x)*a/5),yy=R(Y+4+(-17-Y-4)*a/5);p(xx-2,yy,4,4,'i');p(xx-1,yy,2,3,'u')}
+ s(x-2,Y+1,['.nnn','nffn','nssn','naan'])
+ }
+ for(let i=0;i<6;i++){
+ let v=(t*.55+i/6)%1,x=[-18,-11,-3,6,13,19][i]+R(sn(v*6+i)),y=-31-R(11*v)-(i===2||i===3?6:0)
+ let c=['d','m','b'][i%3]
+ const mask=i%2?['..####','..#..#','..#..#','..#..#','###.##','##..##']:['..##.','..###','..#.#','..#..','###..','##...']
+ s(x-2,y-(i===1?4:0),mask.map(r=>r.replaceAll('#',c)))
+ }
+ }else{
+ tiltHead(X,Y,heave*.055,heave>0)
+ s(-7,-18,['iuui','iuui','iuui','iuuii','ivvvvvvvi','.iaaffffi','...nsssn'])
+ s(2,-14,['..iuui','..iuui','..iuui','iuuuui','iffaai','nssnn'])
+ if(u>.8&&u<4.1)s(X-8,Y-4,['.h.','hlh','hhh','.b.'])
+ let len=step(1.52,2.22),tail=step(2.98,3.44)
+ if(len>tail){
+ let cols=['#ff5466','#ffa134','#ffe657','#69db76','#4bb9ff','#a276ed']
+ for(let i=0;i<6;i++){dyes[i]=cols[i];for(let j=R(24*tail);j<=R(24*len);j++){
+ let v=j/24,xx=X+5+R(17*v-(i-2)*v*.8),yy=Y+4+R(17*v*v-v*3+sn(t*10+v*7)*v+i*(1-v*.48))
+ p(xx,yy,2,3,i)
+ }}
+ if(len===1)s(26,-4,['..w..','w...w','.w...'])
+ }
+ }
  })
- if(profile)ear(-9,4,-1)
- else for(let j of [-1,1])ear(j*20,3,j)
- if(listen){
- path('M-23 4 C-28 -37 28 -37 23 4',null,I,5)
- for(let j of [-1,1])rect(j*22-5,-3,10,18,Y,4)
+ return
+}
+
+if(['greet','talk','passItem','checkItem','teamLift','inspect','stop','yieldWay','decline','treat'].includes(k)){
+ paintAt(0,0,(p,s)=>{
+ const u=t%4.8,ramp=(a,b)=>Math.max(0,Math.min(1,(u-a)/(b-a))),pulse=(a,b,c,d)=>ramp(a,b)-ramp(c,d),R=Math.round
+ const talk=k==='talk',lift=k==='teamLift',pass=k==='passItem',no=k==='decline',show=k==='inspect',check=k==='checkItem',halt=k==='stop',giveWay=k==='yieldWay',hi=k==='greet',med=k==='treat'
+ let left=-14,right=14,faceRight=1,turn=0,front=false,nod=0,seat=0,duck=0,steps=0,steps2=0,near=[0,-10],far=[2,-11],other=[0,-10],other2=[2,-11]
+ let carry=0,height=0
+ function line(x,y,X,Y,c,r=1){const len=Math.max(1,Math.abs(X-x),Math.abs(Y-y));for(let j=0;j<=len;j++)p(R(x+(X-x)*j/len)-r,R(y+(Y-y)*j/len)-r,2*r+1,2*r+1,c)}
+ function bubble(x,y,n){p(x-6,y,13,6,'n');p(x-5,y-1,11,8,'n');p(x-5,y,11,6,'w');p(x,y+6,2,2,'n');for(let j=0;j<3;j++)p(x-3+j*3,y+2+(n===j?0:1),1,1,'d')}
+ function crate(x,y,w,h){p(x,y,w,h,'n');p(x+1,y+1,w-2,h-2,'t');p(x+1,y+1,w-2,h-4,'g');p(x+1,y+3,w-2,1,'t');p(x+R(w/2)-2,y+1,4,5,'w');p(x+2,y+h-4,4,2,'w')}
+ function device(on){p(-5,-11,10,10,'n');p(-4,-10,8,7,'v');p(-3,-9,6,4,'i');p(-2,-8,4,2,on?'h':'g');p(-4,-4,8,2,'a');if(on)s(-2,-16,['....b','...bb','b.bb.','.bb..'])}
+ if(hi){
+ left=-25+R(10*ramp(0,1)+40*ramp(2.5,4.8));right=-left
+ seat=-R(6*pulse(2.5,3.15,4.2,4.8))
+ steps=u<1||u>2.5?sn(t*9):0;steps2=steps
+ front=u<.55;nod=R(2*pulse(1.3,1.55,1.7,2))
+ let wave=pulse(.55,1,2,2.5)
+ near=[R(2+wave*(8+2*sn(t*14))),R(-10-14*wave)]
+ other=[7,R(-10-12*pulse(1,1.35,2.3,2.7))]
+ }else if(talk){
+ let a=u<2.4?1:0;nod=!a?R(2*Math.max(0,sn((u-2.4)*6))):0
+ near=a?[8,-15+R(2*sn(t*6))]:[2,-11];other=!a?[8,-15+R(2*sn(t*6))]:[2,-11]
+ bubble(a?left:right,-42,Math.floor(t*5)%3)
+ }else if(lift){
+ carry=R(12*ramp(1.45,3.25));left=-20+carry;right=8+carry
+ duck=R(5*(pulse(.05,.55,.85,1.35)+pulse(3.2,3.75,4,4.6)))
+ height=R(10*pulse(.85,1.35,3.2,3.75));steps=height===10?sn(t*9):0;steps2=-steps
+ const reach=pulse(.15,.65,3.95,4.45)
+ near=other=[R(2+reach*4),R(-10+(8-height)*reach)];far=other2=[R(3+reach*6),near[1]]
+ }else if(pass||no){
+ let a=pulse(.3,1.4,2.3,3.5)
+ near=[R(3+10*a),R(-10-4*a)];other=[R(3+10*a),near[1]]
+ if(no){turn=u>1&&u<2.7?R(2*sn(t*10)):0;far=[R(7+2*sn(t*13)),-10-R(11*pulse(.8,1.2,2.6,3.2))]}
+ }else if(check){
+ let a=pulse(.4,1,2.8,3.4);near=[R(2+10*a),R(-10-5*a)]
+ nod=R(2*pulse(1,1.4,2,2.6));near[1]+=R(5*a);other=[6,-14];if(u>2.7&&u<4)s(8,-32,['....w','...ww','w.ww.','.ww..'])
+ }else if(show){
+ left-=R(7*ramp(1,2));right-=R(6*ramp(1.9,2.6))
+ steps=u>1&&u<2?sn(t*10):0;steps2=u>1.9&&u<2.6?sn(t*10):0
+ near=[R(2+9*pulse(0,.4,1,1.6)),-11];other=[R(2+5*pulse(2,2.7,3.7,4.1)),-10]
+ }else if(halt){
+ right-=R(12*ramp(0,1.15));left-=R(5*ramp(.7,1.05))
+ let a=pulse(.65,.94,3,4);turn=-R(3*a);near=[R(1+10*a),R(-10-10*a)];far=[8,-10-R(7*a)]
+ steps2=u<1.15?sn(t*10):0;if(u>.7&&u<2)s(left-2,-42,['gg','gg','gg','..','gg'])
+ }else if(giveWay){
+ left=-20+R(10*ramp(0,.8))-R(5*ramp(3.7,4.7));right=29-R(58*ramp(1.1,3.65))
+ seat=-R(6*pulse(.8,1.2,3.5,4));front=u>.85&&u<3.7;faceRight=u>3.7?-1:1
+ steps=u<1||u>3.7?sn(t*10):0;steps2=u>1&&u<3.7?sn(t*10):0
+ }else if(med){
+ left=-10;right=9;duck=R(4*ramp(.1,.8));let a=pulse(.8,1.5,3.9,4.4)
+ near=[R(1+10*a),R(-7-4*a)];other=[R(2+6*a),-11];other2=[7,-7]
+ nod=R(2*pulse(2,2.5,3.4,4.2));p(left-6,-8,10,2,'t');p(left-6,-8,2,8,'m');p(left+2,-8,2,8,'m')
  }
- if(sick){path('M15 -8 Q8 4 15 4 Q22 4 15 -8','#68cfff',I,1.1);for(let i=0;i<3;i++)line('#487665',1,-15+3*i,0,-15+3*i,4)}
- },r)
+ function person(X,dir,pal,bend,step,wrist,second,headX,headY){
+ let Y=pal?0:seat,hip=-10+bend,top=-18+bend,lean=lift?R(bend*.65):0
+ const color=pal?(med?'w':'j'):'u'
+ function arm(w,back){
+ let xx=X+dir*w[0],yy=Y+w[1],ex=X+dir*(R(w[0]*.44)-1),ey=Y+Math.max(top+2,R((top+w[1])*.5)+2)
+ for(let i=0;i<2;i++){let c=i?(back?'d':color):'i',r=i?1:2;line(X+dir*lean,Y+top,ex,ey,c,r);line(ex,ey,xx,yy,c,r)}
+ p(xx-1,yy-1,3,3,'s');p(xx-1,yy-1,3,2,'f')
  }
- function speech(x,y){
+ for(let j of [-1,1]){
+ let foot=X+dir*(R(j*step*4)+(med&&!pal?4:j*2)),knee=X+dir*(j+R(bend*.8)+R(j*step*2)),floor=Y-R(Math.max(0,j*step)*2)
+ line(X+j,Y+hip,knee,Y-6,'i',2);line(knee,Y-6,foot,floor-2,'i',2)
+ p(foot-2,floor-3,5,3,'n');p(foot-1,floor-3,3,2,'t')
+ }
+ arm(second,true)
+ if(!pal)locks(p,s,X+dir*lean,Y+top-5,!front,false)
+ p(X-4,Y+top-2,9,11,'i');p(X-3,Y+top-1,7,8,color);p(X-4,Y+hip,9,2,'m');p(X-2,Y+hip,2,2,'g')
+ if(!pal){p(X-4,Y+hip,3,4,'t');p(X-3,Y+top,6,1,'g');portrait(p,s,X+headX+dir*lean,Y+top-8+headY,!front,false)}
+ else{
+ let y=Y+top-12+headY
+ p(X-5,y,11,10,'m');p(X-6,y+2,12,6,'m');p(X-5,y+3,8,7,'f');p(X-4,y+5,1,2,'n');p(X-6,y,12,3,med?'w':'t');p(X-4,y-2,8,3,med?'w':'t');p(X-7,y+2,10,1,med?'a':'m')
+ if(med){p(X-1,y-2,1,4,'p');p(X-2,y,3,1,'p')}
+ }
+ return ()=>arm(wrist,false)
+ }
+ function rejection(x){
+ if(!no||u<.8||u>3.38)return
+ dyes.red='#f63546'
+ let y=-45+R(2*(1-stepIn()))
+ function stepIn(){return ramp(.8,1.06)}
+ for(let j=0;j<2;j++)for(let i=0;i<8;i++)for(let d of [-1,1]){
+ let w=j?2:4;p(x+d*(i-3)-2+j,y+i-1+j,w,w,j?'red':'w')
+ }}
+ if(!preview){person(0,1,false,duck,steps,near,far,turn,nod)();rejection(0);return}
+ if(show)device(u>3)
+ if(check)crate(-4,-10,10,10)
+ let own
+ if(faceRight<0){const tr=C.getTransform();C.translate(2*(77+left),0);C.scale(-1,1)}
+ own=person(left,1,false,duck,steps,near,far,turn,nod)
+ own();rejection(left)
+ if(faceRight<0)C.resetTransform()
+ let partner=person(right,-1,true,lift?duck:0,steps2,other,other2,0,talk&&u<2.4?R(2*Math.max(0,sn(t*5))):0)
+ if(lift)crate(-16+carry,-10-height,20,9)
+ if(pass||no){let i=no?R(10-10*pulse(.2,1.35,2.35,3.5)):R(-10+10*ramp(.3,1.4)+10*ramp(2.3,3.5));crate(i-4,-19+R(Math.abs(i)*.4),8,7)}
+ if(faceRight>0&&(lift||pass||no))own();partner()
+ if(check&&u>1&&u<2.8)p(left+near[0]+1,near[1]-1,4,1,'f')
+ if(halt&&u>1&&u<3)p(left+near[0],near[1]-4,2,5,'f')
+ if(med&&u>1.7&&u<3.9){p(-3,-13,3,5,'w');p(-3,-12,3,1,'p')}
+ })
+ return
+}
+
+if(moving){gait();return}
+function speech(x,y){
  local(x,y,1,()=>{path('M-13 -10 H13 Q20 -10 20 -3 V3 Q20 10 13 10 H-5 L-13 16 L-11 10 Q-20 10 -20 3 V-3 Q-20 -10 -13 -10Z',F,I,1.6)
  for(let i=-1;i<=1;i++)el(i*7,-Math.max(0,sn(5*t-i)),1.7,1.7,I,null)})
  }
  function desk(y){for(let j of [-1,1])rect(j*33-4,y,8,-y,boot);rect(-46,y,92,8,'#e4a367',3);line('#ffe2a3',1.6,-42,y+2,42,y+2)}
  function zz(x,y){for(let i=0;i<2;i++)str(i?'z':'Z',x+i*9,y-12*i+2*b,12-i*2,D)}
- el(0,1,nap||sleep?57:26,4,'#153d5833',null)
+
  if(sleep){
  rect(-69,-53,8,53,'#a96845',3);rect(-69,-17,138,13,boot);rect(60,-30,9,30,boot)
  rect(-64,-28,126,14,milk,6)
@@ -838,10 +1175,10 @@ function girl(k,t,face='right',loaded=true,still=false){
  rect(j*9-6,foot-4,12,10,boot,3);line(I,2,j*9-5,foot+5,j*9+5,foot+5)
  }
  local(0,bob,1,()=>{
- rect(-16,-56,32,34,cloth,8)
+ if(!back)longHair();rect(-16,-56,32,34,cloth,8)
  for(let j of [-1,1]){line('#a1c4eb',4,j*10,-54,j*8,-41);el(8*j,-42,2,2,Y)}
- rect(-17,-31,34,6,'#77482e');rect(back?8:-19,-30,11,13,'#b66a36')
- if(!back){path('M-8 -55 H8 L0 -46Z',F);rect(-7,-40,14,7,shade)}
+ rect(-17,-32,34,8,'#77482e');rect(-4,-32,8,7,Y,0,I,2);rect(back?8:-19,-30,11,13,'#b66a36')
+ if(!back){rect(-14,-55,28,5,Y,0,null);rect(-7,-42,14,8,shade,0);rect(-6,-42,12,3,A,0,null)}
  if(push&&!back)trolley()
  if(box&&!back)cargo(0,-35,1.29)
  if(push){for(let j of [-1,1])line(I,4,20*j,-34,back?32*j:24*j,back?-51:0);if(!back){line(I,6,-23,-34,23,-34);line(A,2,-22,-34,22,-34)}}
@@ -852,12 +1189,7 @@ function girl(k,t,face='right',loaded=true,still=false){
  }
  if(!back)head(0,-80,step*.028,false)
  else{
- el(0,-82,24,25,B)
- for(let j of [-1,1])ear(j*20, -76,j)
- path('M-12 -75 Q-18 -59 -9 -47 Q0 -36 '+(11+4*step)+' -45 Q6 -54 12 -75Z',D)
- line(A,2,-7,-68,-6,-56,-3,-50)
- rect(-11,-78,22,6,Y,3)
- el(0,-99,14,12,B);path('M-10 -101 Q-6 -110 5 -106',null,A,3)
+ head(0,-80,0,false,true);longHair(true)
  }
  })
  return
@@ -884,12 +1216,12 @@ function girl(k,t,face='right',loaded=true,still=false){
  local(x,y,1,()=>{rect(-6,-6,17,11,boot,4);line(I,2.6,-5,4,10,4);line(milk,1,0,-3,4,-3)},moving?raise*.6:0)
  }
  local(lean,bob,1,()=>{
- let tilt=stretch?-.18*reach:work?.1+.05*q:listen?.14+.105*b:eat?.15+.06*sw:read?.14:sick?.12:up?-.04-.39*Math.min(1,Math.max(0,(1-co(t*1.18))*.77-.21))+.036*b:drink?-.23*sw:k==='carry'?.13:run?.11:k==='talk'?.08*q:0
+ let tilt=work?.1+.05*q:listen?.14+.105*b:eat?.15+.06*sw:read?.14:sick?.12:up?-.04-.39*Math.min(1,Math.max(0,(1-co(t*1.18))*.77-.21))+.036*b:drink?-.23*sw:k==='carry'?.13:run?.11:k==='talk'?.08*q:0
  if(eat||read)tilt=0
  if(drink)tilt=-.16*sw
  if(k==='invent')tilt-=.18*idea
  let hx=run?5:side?1:work?3:0,hy=-80+(work||read||eat||sick?5:listen?3:0)+(up?-2:0)+(eat?1.4*sw:0)-(k==='invent'?3*idea:0)
- local(-13,-83,1,()=>path('M0 0 Q-13 13 -12 32 Q-13 50 -22 56 L-11 54 L-11 60 Q7 50 6 33 L12 10Z',D),moving?.23+.12*f:.05*b)
+ longHair()
  if(k==='carry')arm(8,-49,23,-36,35,-32,shade)
  function swing(j){
  let angle=.32+.96*j*co(a+.72),fore=angle-1.65
@@ -900,22 +1232,14 @@ function girl(k,t,face='right',loaded=true,still=false){
  if(k==='walk')arm(1,-48,5-10*f,-36,7-18*f,-25,shade)
  if(k==='cart')arm(7,-49,17,-40,30,-45-bob,shade)
  let w=side?12:16
- rect(-w,-56,w*2,34,cloth,8)
- path('M-9 -56 H10 L1 -45Z',F)
+ rect(-w,-56,w*2,34,cloth,3,I,4)
+ rect(-w,-55,w*2,6,'#ffb647',0,I,2)
  for(let j of [-1,1]){line('#9ccced',4,j*(w-5),-54,j*(w-7),-43);el(j*(w-7),-43,1.8,1.8,Y,null)}
  rect(-6,-41,13,8,'#244e82',1);line('#96c8d9',1,-4,-39,4,-39)
  rect(-w-1,-31,w*2+2,6,'#71452e');rect(-3,-31,7,6,Y,1)
  line(I,3,-w,-36,-w,-24);el(-w,-36,3,3,'#bcd2df',I,1)
  rect(-w-5,-30,11,14,'#ba6b37');line('#ffd388',2,-w-3,-27,-w+4,-27)
- if(stretch)for(let j of [-1,1]){
- let rad=.33+1.98*reach,ex=j*(13+20*sn(rad)),ey=-48+20*co(rad),wx=ex+j*20*sn(rad+.23*reach),wy=ey+20*co(rad+.23*reach)
- arm(j*13,-49,ex,ey,wx,wy)
- }
  head(hx,hy,tilt)
- if(stretch&&reach>.76){
- let r=.33+1.98*reach
- for(let j of [-1,1])hand(j*(13+20*sn(r)+20*sn(r+.23*reach)),-48+20*co(r)+20*co(r+.23*reach))
- }
  if(run)swing(1)
  else if(k==='walk')arm(-5,-49,-7+15*f,-36,-4+22*f,-25-5*f)
  else if(k==='cart')arm(-5,-49,6,-37-bob,23,-45-bob)
@@ -1062,7 +1386,7 @@ function navigation(host,api){
  for(const [id,name] of Object.entries({up:'背面',down:'正面',left:'朝左',right:'朝右'}))btn(q('dirs'),name,()=>face=id)
  btn(q('dirs'),'空车 / 满车',()=>load=!load)
  choose(clip)
- function frame(t){ctx.clearRect(0,0,620,310);let dx=clip==='cart'?(face==='left'?63:face==='right'?-63:0):0;renderActor(ctx,310+dx,260,200,clip,(t-start)/1000,q('dirs').hidden?'right':face,load);raf=requestAnimationFrame(frame)}
+ function frame(t){ctx.clearRect(0,0,620,310);let dx=clip==='cart'?(face==='left'?63:face==='right'?-63:0):0;renderActor(ctx,310+dx,260,200,clip,(t-start)/1000,q('dirs').hidden?'right':face,load,true);raf=requestAnimationFrame(frame)}
  raf=requestAnimationFrame(frame)
  }
  }
@@ -1178,7 +1502,7 @@ $('feed').onclick=e=>{
 }
 function analysis(){
  const a=api.sales(),b=a.last
- let out='<section><b>小发明 · 城市外销</b><br>第 '+a.week+' 周已制成 '+a.made+' 件，预计售出 '+a.quantity+' 件、收入 '+a.expected+' 币<br>每周日结束时按当周产量的 2/3 向下取整，每件 15 币。<br>库存 '+a.stock+' 件（待收款 '+a.reserved+' 件） · 累计售出 '+a.sold+' 件，到账 '+a.income+' 币'+(b?'<br>上周完工 '+b.made+' 件 · 外销 '+b.quantity+' 件 · '+(b.paid?'已收':'待收')+b.amount+' 币':'')+'</section><div class=grid>'
+ let out='<section><b>小发明 · 城市外销</b><br>第 '+a.week+' 周已制成 '+a.made+' 件，预计售出 '+a.quantity+' 件、收入 '+a.expected+' 币<br>每周日结束时按当周产量的 2/3 向下取整，每件 10 币，自有无人机分趟送达，整批签收后收款。<br>库存 '+a.stock+' 件（外销锁定 '+a.reserved+' 件） · 累计售出 '+a.sold+' 件，到账 '+a.income+' 币'+(b?'<br>上周完工 '+b.made+' 件 · 外销 '+b.quantity+' 件 · '+(b.transport?'已送 '+b.delivered+' 件 · '+(a.flight===b.week?'飞行中':b.delivered<b.quantity?'等待派飞':b.quantity?'已返航':'无需派飞')+' · ':'')+(b.paid?'已收':'待收')+b.amount+' 币':'')+'</section><div class=grid>'
  for(let [key,title] of [['day','今天'],['week','本周'],['all','累计']]){
  const v=api.report(key),f=n=>+(n||0).toFixed(2)
  out+='<section><b>'+title+' · 净收支 '+v.net+' 币</b><br>运费 '+f(v.delivery)+'　维修 '+f(v.repair)+'　其他 '+f(v.other)+'<br>小发明完工 '+f(v.produced)+' 件 · 外销收入 '+v.exports+'<br>经营支出 '+f(v.cost)+'（采购 '+f(v.partsCost)+'）<br>生活支出 '+f(v.life)+'<br>完工 '+f(v.done)+' · 其中逾期 '+f(v.late)+' · 中止 '+f(v.failed)+'<br>人工 '+f(v.manual)+' 趟 · 空运 '+f(v.air)+' 趟<br>机队利用率 '+v.util+'%<progress value="'+v.util+'" max=100></progress><br>耗件 '+f(v.parts)+' · 经验 +'+f(v.xp)+'</section>'
@@ -1203,7 +1527,7 @@ function analysis(){
  html='<section><b>余额 '+api.amount(r.id)+' 币</b>　收入 +'+sum(1)+'　支出 −'+sum(-1)+'</section>'+list.map(e=>'<section><b>'+(e.delta>0?'+':'')+e.delta+' 币</b>　'+safe(e.note)+'<br><small>'+clock(e.minute)+'　对方 '+safe(who(e.other))+'　余额 '+e.balance+'</small></section>').join('')
  }else{
  html='<section>'+(x.notice?'<small>最近交易提示 · '+safe(x.notice)+'</small><br>':'')+'飞行速度 '+x.speed.toFixed(1)+' km/h · 高耗能 '+(2*x.speed).toFixed(1)+' km/h · 载重 '+x.capacity.toFixed(1)+' kg<br><b>'+safe(s.action)+'</b>　'+safe(s.location)+'<br>连续工作 '+x.work+' 小时 · 本日进餐 '+x.meals+' / 2 · 睡眠 '+x.sleep+' 小时<br>零件 '+s.parts+' · 旧件 '+s.scrap+' · 再生 '+s.recycled+' · '+(x.supply?'补货 '+clock(x.supply):'暂无补货')+'<br>研发 ×'+x.boost+' · 试制 '+x.study+' / 2 · 逾期 '+x.late+' 单</section><div class=grid>'+[['体力',s.energy],['健康',s.health],['情绪',s.mood],['饱腹',x.hunger],['饮水',x.water],['研发经验',s.xp],['机队规模',s.drones.length,5],['性能研发',s.performance]].map(a=>meter(...a)).join('')+'</div>'
- html+=x.air.map((d,i)=>'<section><b>无人机 '+(i+1)+'　'+d.status+'</b>　'+d.mode+'　电量 '+Math.round(d.battery)+'%　耐久 '+d.hp+'<br>累计 '+d.km+' km · 签收 '+d.count+' 趟 · 运费 '+d.income+' 币 · 检修 '+d.repairs+' 次<br>载货 '+d.load+' kg · '+(d.eta?'任务 '+(d.order?'#'+d.order:'午餐')+' · '+d.eta+' 分钟后返航完成':'约可飞 '+d.trips+' 趟（按每趟 10 电）')+(d.route?'<br>'+safe(route(d.route))+'　航程 '+d.progress+'%':'')+'</section>').join('')
+ html+=x.air.map((d,i)=>'<section><b>无人机 '+(i+1)+'　'+d.status+'</b>　'+d.mode+'　电量 '+Math.round(d.battery)+'%　耐久 '+d.hp+'<br>累计 '+d.km+' km · 签收 '+d.count+' 趟 · 运费 '+d.income+' 币 · 检修 '+d.repairs+' 次<br>载货 '+d.load+' kg · '+(d.eta?'任务 '+(d.order?'#'+d.order:'午餐')+' · '+d.eta+' 分钟后返航完成':'约可飞 '+d.trips+' 趟（按每趟 10 电）')+(d.route?'<br>'+safe(d.cityWeek?'维修铺 → 大城市 → 维修铺':route(d.route))+'　航程 '+d.progress+'%':'')+'</section>').join('')
  html+='<section>居民好感度<br>'+x.people.slice(1).map((n,i)=>safe(n)+' '+x.friend[i+1]).join('　')+'</section><section>近期记录<br>'+x.history.map(a=>safe(a.join(' '))).join('<br>')+'</section>'
  }
  if(html!==el.last){$('feed').innerHTML=html||'<section>暂无匹配记录</section>';el.last=html}
