@@ -854,21 +854,14 @@ function portrait(p,stamp,x,y,profile,back){
  }
  a(-4,-5,['hhhh','hh'])
  a(-2,-2,['cccc','.ccc','..c'])
- const style=window.birdLook||0,ey=(style===0?2:1)+(up?-1:0)
+ const ey=up?1:2
  for(let i of profile?[3]:[-3,2]){
  if(shut||trade)a(i-1,ey+1,trade?['.n.','n.n']:['nnn'])
  else if(sick)a(i-1,ey,['nn.','..n'])
- else if(style===0)a(i,ey,['n','n'])
- else if(style===1){a(i-1,ey,['nnn',!profile&&i>0?'nnw':'wnn',!profile&&i>0?'dcw':'wcd'])}
- else a(i-1,ey,['nnn',!profile&&i>0?'ndw':'wdn'])
+ else a(i,ey,['n','n'])
  }
  if(!sick){if(profile)a(0,3,['pp']);else a(-5,3,['pp......pp'])}
- if(style!==0){
- if(sick)a(-2,4,['.n.n.','n.n.n'])
- else if(listen||up)a(profile?2:-2,3,['m..m','.ss.'])
- else if(k==='talk'&&sn(9*t)>.1)a(profile?4:-1,4,['mm','pp'])
- else a(profile?4:-1,4,[profile?'z':style===1?'ss':'zz'])
- }
+
  if(listen)for(let i of [-8,5])a(i,-1,['.nn','ngg','ngt','ngt','.nn'])
 }
 function head(x,y,r,profile=side,back=false){

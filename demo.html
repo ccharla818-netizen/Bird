@@ -46,7 +46,7 @@ aside>small:first-of-type,aside>h1,aside>h1+small{display:none}
 <div id=trio><h2>潮阶港 <small id=syncClock></small></h2>
 
 <style>#trio #open7{background:#215962;color:white;border:0;padding:10px 13px}#trio #quick{background:#fff2d8}#quick button{font-weight:600}#trio #quick p{margin:5px 0}#trio #answer{color:#874a18}#trio #birdDock{margin-bottom:10px}#view canvas{max-width:100%}#trio h2:after{content:'个人版';font-size:12px;margin-left:9px;background:#d2ece5;color:#215962;padding:3px 6px;border-radius:6px}</style>
-<div id="birdDock"></div><div style="display:flex;align-items:center;gap:6px;margin:10px 0 14px"><b>五官</b><select aria-label="五官样式" style="flex:1" onchange="window.birdLook=Number(this.value)"><option value="0">A　小豆眼</option><option value="1">B　蓝瞳</option><option value="2">C　半睁眼</option></select></div><button style="width:100%;background:#ffd279;margin-bottom:12px" onclick="previewMotion('greet');document.querySelector('[data-clip=greet]').scrollIntoView({block:'center'})">居民互动 · 10 个动作　▶</button><section id=quick><strong>快速试单</strong><p>只显示维修师与机队。委托和收付款使用测试账户。</p>
+<div id="birdDock"></div><button style="width:100%;background:#ffd279;margin-bottom:12px" onclick="previewMotion('greet');document.querySelector('[data-clip=greet]').scrollIntoView({block:'center'})">居民互动 · 10 个动作　▶</button><section id=quick><strong>快速试单</strong><p>只显示维修师与机队。委托和收付款使用测试账户。</p>
 <button onclick="sample('cart')">推车送货架</button> <button onclick="sample('air')">无人机送餐</button> <button onclick="sample('fix')">修电子秤</button>
 <p id=answer>试试送货架，跟随她去旧码头取货，再送到杂货铺。</p></section>
 <button id=open7>个人事件总览 <span><span id=count7>0</span> 条　↗</span></button><div id=latest7></div>
@@ -944,21 +944,14 @@ function portrait(p,stamp,x,y,profile,back){
  }
  a(-4,-5,['hhhh','hh'])
  a(-2,-2,['cccc','.ccc','..c'])
- const style=window.birdLook||0,ey=(style===0?2:1)+(up?-1:0)
+ const ey=up?1:2
  for(let i of profile?[3]:[-3,2]){
  if(shut||trade)a(i-1,ey+1,trade?['.n.','n.n']:['nnn'])
  else if(sick)a(i-1,ey,['nn.','..n'])
- else if(style===0)a(i,ey,['n','n'])
- else if(style===1){a(i-1,ey,['nnn',!profile&&i>0?'nnw':'wnn',!profile&&i>0?'dcw':'wcd'])}
- else a(i-1,ey,['nnn',!profile&&i>0?'ndw':'wdn'])
+ else a(i,ey,['n','n'])
  }
  if(!sick){if(profile)a(0,3,['pp']);else a(-5,3,['pp......pp'])}
- if(style!==0){
- if(sick)a(-2,4,['.n.n.','n.n.n'])
- else if(listen||up)a(profile?2:-2,3,['m..m','.ss.'])
- else if(k==='talk'&&sn(9*t)>.1)a(profile?4:-1,4,['mm','pp'])
- else a(profile?4:-1,4,[profile?'z':style===1?'ss':'zz'])
- }
+
  if(listen)for(let i of [-8,5])a(i,-1,['.nn','ngg','ngt','ngt','.nn'])
 }
 function head(x,y,r,profile=side,back=false){
@@ -2051,21 +2044,14 @@ function portrait(p,stamp,x,y,profile,back){
  }
  a(-4,-5,['hhhh','hh'])
  a(-2,-2,['cccc','.ccc','..c'])
- const style=window.birdLook||0,ey=(style===0?2:1)+(up?-1:0)
+ const ey=up?1:2
  for(let i of profile?[3]:[-3,2]){
  if(shut||trade)a(i-1,ey+1,trade?['.n.','n.n']:['nnn'])
  else if(sick)a(i-1,ey,['nn.','..n'])
- else if(style===0)a(i,ey,['n','n'])
- else if(style===1){a(i-1,ey,['nnn',!profile&&i>0?'nnw':'wnn',!profile&&i>0?'dcw':'wcd'])}
- else a(i-1,ey,['nnn',!profile&&i>0?'ndw':'wdn'])
+ else a(i,ey,['n','n'])
  }
  if(!sick){if(profile)a(0,3,['pp']);else a(-5,3,['pp......pp'])}
- if(style!==0){
- if(sick)a(-2,4,['.n.n.','n.n.n'])
- else if(listen||up)a(profile?2:-2,3,['m..m','.ss.'])
- else if(k==='talk'&&sn(9*t)>.1)a(profile?4:-1,4,['mm','pp'])
- else a(profile?4:-1,4,[profile?'z':style===1?'ss':'zz'])
- }
+
  if(listen)for(let i of [-8,5])a(i,-1,['.nn','ngg','ngt','ngt','.nn'])
 }
 function head(x,y,r,profile=side,back=false){
