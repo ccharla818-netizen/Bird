@@ -104,3 +104,18 @@ actor.state() 与 actor.service.inspect() 同时提供 Health、Energy、Satiety
 ### 小鸟胃
 
 普通餐和高级餐每次使用 0.8 标准份，恢复 24 点饱腹。商家接口 offer(item, buyer, portions) 收到实际份量，price 为这次的总报价。成交时 done(portions) 可据此扣库存。其他商品份量传 1。角色状态的 foodToday 只统计实际吃下的份量，每天 09:00 随进餐次数重置。
+
+## 居民委托判断
+
+手动下单不显示合同。签约社区使用 weeklyOrder，普通临时补货单独收费。service.quote 只估价，service.submit 成功返回单号，拒绝时抛出的错误含 refusal 对象。读取 result、reason、icon 和 face 决定显示方式。相同请求请复用 requestId，修改后再生成新编号。service.refusals() 可查最近 100 条，未接单的改期请求需重新提交。内置表单会派发 bird-refusal 事件。
+
+- 可选提交字段有 inPerson（当面）、privateRequest（私人）、extra（插单）、unpaid（无偿请求）、cargoId（区分同名货物）、deadline（社区绝对分钟）。无唯一编号时按同一居民、名称和路线判断重复。
+- service.incident(居民ID, '偷窃') 或 '恶作剧' 登记事件。service.incident(居民ID, '欠款', 金额) 更新欠款，清零表示还清。也可提供 options.debt(id)、reachable(from,to)、friendIndex(id) 和 nowMinute()。
+- 使用共享钱包时须由 options.verifyEmergency(order) 返回 true 才能批准 emergency。可选值为救命药品、医疗设备故障、自然灾害、公共设施抢修、执法紧急协助、生命危险。单人试跑可直接演示。
+
+## 经营与调度补充规则
+
+- 余额达到 30 币时按正常餐饮规则进餐，低于 30 币时节省餐费。单人演示允许紧急治疗先记账，健康恢复至 30 后每次还款保留至少 10 币。合场使用共享钱包时，医生须通过 allowCredit({key,from,to,fee}) 明确返回 true，未获确认继续候诊。
+- 同一居民的同一物品与路线遇到有情绪或关系影响的拒单后，通常等待 60 分钟，午休 30 分钟，恶作剧 120 分钟。休闲活动已结束可提前重试。紧急求助单独核实。小修最低体力 30，中修和大修 50。指定截止时间按社区累计分钟填写，日程每 30 分钟决策一次。
+- 已托管的周合同遇到阻碍可延期至原截止后 24 小时。候诊时设备正常可自动发出适合空运的小件，强风暂停新起飞，雨天普通配送航速降低 15%。未交付退回运费，单人演示的混合批次按已签收重量占比分账。合场接入实体库存时按整批交接。可通过 onContractDelay({id,buyer,until}) 接收延期提醒。
+- 每天最多完成 3 件试制。每周按产量的三分之二向下取整外销，每件 10 币。经营统计里可以把 2 件往周留存拆回 1 个零件，本周新作和外销预留不参与拆解。
