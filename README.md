@@ -10,6 +10,10 @@
 
 ![像素角色四面图](views.png)
 
+[查看动作预览](characters/bird/actions.png) · [下载角色动作素材包](https://raw.githubusercontent.com/ccharla818-netizen/Bird/main/characters/bird/animations.zip)
+
+素材包包含四向立绘、48 张序列图、1436 帧透明 PNG 和帧率配置。单帧尺寸为 128 × 76 像素，脚底锚点为 (64, 62)。
+
 ## 室内与无人机
 
 打开仓库根目录的 `demo.html`，选择「跟随进屋」观察维修师一天的生活。住宅有两层，维修店的接待台旁有休息椅。查看房间不会暂停时间或改变日程。她进屋后，地图上只显示屋顶头像。

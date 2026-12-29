@@ -883,7 +883,7 @@ function drawSwift(ctx,x,y,scale=1,k='rest',t=0,dir='down',phase=t%2/2,freight){
  const c=drawSwift.buf||(drawSwift.buf=document.createElement('canvas'))
  if(c.width!==128||c.height!==76){c.width=128;c.height=76}
  const g=c.getContext('2d'),R=Math.round,a=Math.max(0,Math.min(1,phase)),z=a*a*(3-2*a)
- const colors={n:'#192743',b:'#2c67b0',h:'#62c3ef',w:'#fff7da',y:'#ffb846',r:'#f15340',q:'#37d8bd',o:'#b46436'}
+ const colors=ctx.canvas===renderActor.buffer?{n:'#20203e',b:'#29559a',h:'#83b7e8',w:'#fff6dd',y:'#ffca56'}:{n:'#192743',b:'#2c67b0',h:'#62c3ef',w:'#fff7da',y:'#ffb846',r:'#f15340',q:'#37d8bd',o:'#b46436'}
  const stopped=['rest','charge','sleep','scan','low','fault','fix'].includes(k)
  const air=k==='rise'?z:k==='land'?1-z:stopped||k==='spin'||k==='fold'?0:1
  const spin=stopped?0:k==='spin'?a:k==='fold'?1-a:k==='dash'?1.6:1
@@ -1023,7 +1023,12 @@ function portrait(p,s,x,y,profile,back){
  const top=y-15,a=(i,j,rows)=>s(x+i,top+j,rows)
  const flip=rows=>rows.map(r=>[...r].reverse().join(''))
  const shut=bl||sleep||nap||listen||drink&&sw>.7||eat&&sw>.88
- const widths=[0,4,7,9,10,11,11,12,12,12,12,12,12,11,11,11,10,10,10,9,8,6]
+ const front=["............d.............","...........dcd............","...........dcdd......d....",".........ddcddddd...dwd...","......dddccccccccddddwwd..","....ddcccccccccccccdwwwd..","...dccchhhhhcccccccdwwwd..","..dccchhhhcccccccccdwwwad.","..dcchhccccccccccccdwwwad.",".ddddcccbbccccccccccdwwad.",".dbbadcbfcccccccccccdwwad.",".ddaadcffccccccccccccdwad.",".daaaabffccccccccccccbdbd.","daawwafffbccccccccccbdbbd.","ddaaawffffbccccbccccbbbdd.","..ddaafffffbcccfbbccbddd..",".dbbddffffffbbbfffbbswwbd.",".ddbcsffffffffffffffscwdd.",".ddbcsffffffffffffffscbdd.","..dbcsssffffffffffssscbd..","..dbbdfffffffsffffffdbbd..","..dbbbdffffffffffffdbbbd..","..ddbbdddffffffffdddbbdd..","...dbbddddddddddddddbbd...","...dbd..............dbd...","....dd..............dd...."]
+ if(!profile&&!back){
+  a(-13,-2,front)
+ }else{
+ const widths=[0,4,7,9,10,11,11,12,12,12,12,12,12,12,12,12,12,11,11,10,9,7]
+ a(-2,-2,['.d..','dcd.','dcdd','ccdd'])
  for(let j=1;j<22;j++)for(let i=-widths[j];i<widths[j];i++){
  let z=face==='left'?-1-i:i
  let edge=Math.abs(i+.5)>=Math.min(widths[j]-1,widths[j-1],widths[j+1]||0)
@@ -1032,33 +1037,30 @@ function portrait(p,s,x,y,profile,back){
  if(back&&j>7){let r=Math.abs(i+.5);col=r>=widths[j]-1&&(j<18||r>8)?'d':j>15-Math.floor(r*r/14)||i>7?'b':'c'}
  p(x+i,top+j,1,1,col)
  }
- const tuft=['....dd','..ddbb','ddbbbd','.dddbb','...ddd','..dbbb','.ddbbb','ddbbdd']
- a(-14,9,tuft);a(8,9,flip(tuft))
- const lock=['dbccc','dbccb','dbccb','dbbbd','dbbbd','ddbbd','.dbbd','.dbd.','..dd.','...d.']
- if(!back){a(-11,15,lock);if(!profile)a(6,15,flip(lock))}
  if(!back){
- const edge=profile?(face==='left'?[14,13,13,13,12,12,11,12,13,13,12,11,10,8,9,11]:[13,12,11,9,8,10,11,12,13,13,13,11,12,13,13,12]):[12,11,9,8,10,11,12,13,13,13,11,12,12,13,13,12]
+ const edge=face==='left'?[14,13,14,14,13,12,11,12,14,14,13,11,10,8,9,11]:[13,12,11,9,8,11,12,13,14,14,14,12,13,13,13,12]
  for(let i=0;i<16;i++){
- let xx=i-8+(profile?3:0)
- let e=Math.min(i,15-i),end=e===0?17:e===1?18:e<4?19:20
- for(let j=edge[i]-1;j<=end+1;j++){
- let c=j===edge[i]-1?'b':j>end?'d':e===0?'s':'f'
- p(x+xx,top+j,1,1,c)
- }}
+ let xx=i-5,e=Math.min(i,15-i),end=e===0?17:e===1?18:e<4?19:20
+ for(let j=edge[i]-1;j<=end+1;j++)p(x+xx,top+j,1,1,j===edge[i]-1?'b':j>end?'d':e===0?'s':'f')
+ }
+ a(-10,14,['dbbcd','dbccd','dbccd','dbbbd','dbbbd','.dbbd','.dbbd','..dbd','..dd.'])
+ if(!sick){a(-3,17,['ss']);a(8,17,['ss'])}
+ if(!sick&&!drink)a(4,18,['s'])
+ }
+ const plume=['..d...','.dwd..','.dwwd.','dwwwd.','dwwwd.','dwwwad','dwwwad','.dwwad','.dwwad','..dwad','...dbd']
+ const ear=['.ddddd.','.dbbad.','.ddaad.','.daaaa.','daawwa.','ddaaaw.','..ddaa.','....dd.']
+ if(back){a(-12,0,flip(plume));a(6,7,flip(ear))}
+ else if(face==='left'){a(-11,0,flip(plume));a(-7,14,['wwd','.wd'])}
+ else{a(6,0,plume);a(-13,7,ear)}
+ }
+ if(!back){
  const ey=up?14:15
  for(let i of profile?[0,7]:[-4,4]){
  if(shut||trade)a(i-1,ey+1,trade?['.n.','n.n']:['nnn'])
  else if(sick)a(i-1,ey,['nn.','..n'])
  else a(i>0?i:i-1,ey,['nn','nn'])
  }
- if(!sick){a(profile?-3:-7,17,['ss']);a(profile?8:5,17,['ss'])}
  }
- const plume=['..d...','.dwd..','.dwwd.','dwwwd.','dwwwd.','dwwwad','dwwwad','.dwwad','.dwwad','..dwad','...dbd']
- const ear=['.ddddd..','..dbbad.','...daad.','..daaaa.','ddaawwa.','.ddaaaw.','...ddaa.','.....dd.']
- if(back){a(-11,0,flip(plume));a(6,7,flip(ear))}
- else if(!profile){a(6,0,plume);a(-14,7,ear)}
- else if(face==='left'){a(-10,0,flip(plume));a(10,8,['.ddd','ddd.','dd..'])}
- else{a(8,0,plume.slice(0,8));a(-13,7,ear)}
 }
 function gait(){
  paintAt(0,0,(p,stamp)=>{
@@ -1154,7 +1156,7 @@ if(sleep||up||listen||sick){
 '.nnnbbbbddddddddnn...',
 '...ndddnnnnnnnnn.....',
 '....nnn..............'])
- s(-20,-23,['..dddaa','ddwwaad','dwwaad.','ddd....']);let y=-19-R(.65*sn(t*2.7))
+ s(-24,-25,['...d','..dc','dddc']);s(-10,-29,['s']);s(-20,-23,['..dddaa','ddwwaad','dwwaad.','ddd....']);let y=-19-R(.65*sn(t*2.7))
  for(let i=-5;i<20;i++){
  let top=y+Math.floor(Math.max(0,i-1)/5)+(i>=18?1:0)
  p(i,top,1,-5-top,'d');p(i,top+1,1,-7-top,i<-2?'l':'v')
@@ -1727,13 +1729,13 @@ function occupiedBuilding(){
 let roofFace
 function roofBadge(){
  if(!roofFace){
-  roofFace=document.createElement('canvas');roofFace.width=28;roofFace.height=22
-  BirdMechanic.renderActor(roofFace.getContext('2d'),14,41,41,'idle',0,'down')
+  roofFace=document.createElement('canvas');roofFace.width=28;roofFace.height=24
+  BirdMechanic.renderActor(roofFace.getContext('2d'),14,43,41,'idle',0,'down')
  }
  rect(-17,-15,34,29,F,6,I,2)
  C.fillStyle=I;C.fillRect(-5,14,10,2);C.fillRect(-3,16,6,2);C.fillRect(-1,18,2,2)
  C.fillStyle=F;C.fillRect(-3,13,6,2);C.fillRect(-1,15,2,2)
- C.drawImage(roofFace,-14,-11)
+ C.drawImage(roofFace,-14,-12)
 }
 function labels(){let used=[];for(let f of folk){
 let a=f.label;let [x,y]=screen(displayPoint(f).add(V(0,0,0.22)));y+=23;while(used.some(v=>Math.abs(v[0]-x)<62&&Math.abs(v[1]-y)<23))y+=23;used.push([x,y]);a.style.display=tags&&health(f)&&!edit&&!build&&!(f===pilot&&occupiedBuilding())?'block':'none';a.className='tag'+(selected===f.i?' focus':'');if(f.i===7)a.className+=' blue';a.style.left=x+'px';a.style.top=y+'px'}
