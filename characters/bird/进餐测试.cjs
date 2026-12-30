@@ -12,7 +12,7 @@ function setup(money=29,energy=88,stock=1,live=false){
 {
  const {a,sales}=setup()
  const before=a.service.amount('R006')
- assert.equal(a.step().Satiety,98)
+ assert.equal(a.step().Satiety,100)
  assert.equal(a.state().Money,22)
  assert.equal(a.service.amount('R006'),before+7)
  a.service.load(a.service.save())
@@ -30,7 +30,7 @@ for(const args of [[6],[29,88,0]]){
 }
 {
  const {a,sales}=setup(29,50,1,true)
- assert.match(a.step().action,/无人机取午餐/)
+ assert.match(a.step().action,/餐饮店吃午餐/)
  a.service.load(a.service.save())
  a.advanceAir(30)
  assert.equal(a.step().foodToday,1)
@@ -45,13 +45,13 @@ for(const args of [[6],[29,88,0]]){
 }
 assert.equal(wear.produce({d:1},10),10)
 assert.equal(wear.produce({d:0},10),0)
-for(const distance of [1,6,7]){
- const p={distance,sameFloor:true,blocked:false}
- assert.equal(perceive(p),distance<=6)
- assert.equal(perceive(p,true),distance<=1)
+for(const distance of [.25,.5,1,2,2.01]){
+ const p={distance,walkDistance:distance,sameFloor:true,blocked:false}
+ assert.equal(perceive(p),distance<=2)
+ assert.equal(perceive(p,true),distance<=.25)
  assert.equal(perceive({...p,blocked:true}),false)
 }
-console.log('PASS 初始满饱腹、整份结算、余额与库存、取餐读档、七日午餐、耐久与感知')
+console.log('PASS 初始满饱腹、整份结算、余额与库存、堂食读档、七日午餐、耐久与感知')
 
 {
  const a=create({minute:600,live:true})

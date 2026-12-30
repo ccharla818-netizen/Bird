@@ -22,7 +22,7 @@ const req={buyer:'A',name:'烤箱',kind:'维修',d:75,owner:1}
  assert.equal(s.dismantle(),true);assert.equal(s.dismantle(),false);assert.equal(s.sales().stock,5)
 }
 {
- const a=make({h:10},{live:true,weekly:true,grocer:'shop'}),s=a.service
+ const a=make({h:10},{live:true,weekly:true,sampleContract:true,grocer:'shop'}),s=a.service
  const speed=s.inspect().speed
  a.event('雨天');assert.equal(s.inspect().speed,speed*.85)
  a.event('强风');a.step();a.advanceAir();assert.equal(s.inspect().air[0].count,0)
@@ -30,7 +30,7 @@ const req={buyer:'A',name:'烤箱',kind:'维修',d:75,owner:1}
  assert.equal(s.inspect().air[0].count,2)
 }
 for(const split of [false,true]){
- const a=make({h:10},{live:true,weekly:true,grocer:'shop',weeklyOrder:split?undefined:{name:'大箱',kg:15,large:true}}),s=a.service
+ const a=make({h:10},{live:true,weekly:true,sampleContract:true,grocer:'shop',weeklyOrder:split?undefined:{name:'大箱',kg:15,large:true}}),s=a.service
  for(let i=0;i<78;i++){a.step();a.advanceAir()}
  const order=s.inspect().orders[0]
  assert.equal(order.status,split?'部分签收':'退回')
@@ -40,3 +40,4 @@ for(const split of [false,true]){
  assert.equal(s.amount('托管'),0);assert.equal(s.amount('shop'),split?96.4:100)
 }
 console.log('PASS 医疗记账、工期、库存、合同延期与退款')
+
