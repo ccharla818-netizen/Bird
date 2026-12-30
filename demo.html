@@ -91,7 +91,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(root){
 'use strict'
 if(root.BirdMechanic)return
-const ID='halfsky.mechanic',cfg={id:ID,roleId:'R007',version:'1.8.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1,Health:100,Energy:100,Satiety:100,Mood:80,Money:100,Affinity:30}}
+const ID='halfsky.mechanic',cfg={id:ID,roleId:'R007',version:'1.8.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1,Health:100,Energy:100,Satiety:100,Mood:80,Money:100,Affinity:50}}
 const roleCodes=['mechanic','chef','shepherd','doctor','inventor','planner','prankster','officer','performer','thief','mio']
 const roleIds=['R007','R006','R011','R001','R009','R003','R005','R002','R010','R004','R008']
 function roleIndex(id){
@@ -244,7 +244,7 @@ function recycle(){
  S.friend[4]=cap(S.friend[4]+1);meet();log('发明家回收 '+tx.scrap+' 个旧件，获得 '+count+' 个再生机械零件，已入库')
  return count
 }
-function init(){S={startedAt:opts.minute??540,scrap:0,recycled:0,birds:0,workN:0,indoor:0,thirst:0,breakUntil:0,doctor:0,owed:0,claims:0,rain:false,gear:Object.keys(TownWear.presets).map((name,i)=>TownWear.attach('demo'+i,[1,1,2,3,7,8,10,10,5][i],name)),mode:'auto',burst:0,n:opts.minute===undefined?18:Math.max(0,Math.floor(opts.minute/30)),e:100,h:100,m:80,b:100,w:50,p:30,k:Infinity,x:0,perf:0,bots:[bot()],friend:people.map(()=>30),loc:0,old:0,a:'起床 · 准备出门',q:[],todo:[],supply:0,lock:0,lost:0,log:[],fixed:0,sent:0,money:100,weekly:!!opts.weekly,weekDay:1,weekEarn:0,weekCount:0,items:opts.live?[...packed(8,false,true),...packed(12,true)]:packed(20,false,true),meals:0,costs:{meal:0,drink:0,book:0,show:0,clinic:0},earn:0,repIncome:0,partsSpent:0,spent:0,late:0,id:0,sleep:0,lastSleep:0,lunch:0,dinner:0,book:false,study:0,drink:false,history:[],auto:!!opts.samples,buy:true};dt=sel=0;daily();render()}
+function init(){S={startedAt:opts.minute??540,scrap:0,recycled:0,birds:0,workN:0,indoor:0,thirst:0,breakUntil:0,doctor:0,owed:0,claims:0,rain:false,gear:Object.keys(TownWear.presets).map((name,i)=>TownWear.attach('demo'+i,[1,1,2,3,7,8,10,10,5][i],name)),mode:'auto',burst:0,n:opts.minute===undefined?18:Math.max(0,Math.floor(opts.minute/30)),e:100,h:100,m:80,b:100,w:50,p:30,k:Infinity,x:0,perf:0,bots:[bot()],friend:people.map(()=>50),loc:0,old:0,a:'起床 · 准备出门',q:[],todo:[],supply:0,lock:0,lost:0,log:[],fixed:0,sent:0,money:100,weekly:!!opts.weekly,weekDay:1,weekEarn:0,weekCount:0,items:opts.live?[...packed(8,false,true),...packed(12,true)]:packed(20,false,true),meals:0,costs:{meal:0,drink:0,book:0,show:0,clinic:0},earn:0,repIncome:0,partsSpent:0,spent:0,late:0,id:0,sleep:0,lastSleep:0,lunch:0,dinner:0,book:false,study:0,drink:false,history:[],auto:!!opts.samples,buy:true};dt=sel=0;daily();render()}
 function daily(){if(!S.auto)return
 let i=day()-1;order(['寄送杂货','配送图纸','配送早餐'][i%3],'正常单');order(Object.keys(repair)[i%5],'正常单');if(i%3===0)order('调试音箱','缓单')}
 function order(c,type,r,items,path){if(orders[c])path=endpoints(c,path)
@@ -289,7 +289,7 @@ if(j.stop)bucket().failed++;else{bucket().done++;if(late)bucket().late++}
 if(j.fix&&!j.stop){let key=j.deviceName||j.c;if(!seenTools.has(key)){seenTools.add(key);xp(2);log('首次拆解 '+key+' · 经验 +2')}salvage(j.fix.parts);xp(({1:1,2:2,4:3})[j.fix.parts]);if(j.device){let item=S.gear.find(x=>x.id===j.device);if(item)item.d=j.fix.after}}
 
 release(j,end);settleRecord(j,end,late);if(late)S.late++
-let id=j.owner??j.path?.[1]??orders[j.c]?.[1]??repair[j.c][0];if(id>0&&id<people.length)S.friend[id]=cap(S.friend[id]+aff);else if(j.buyer){const c=(S.contacts??={})['@'+j.buyer]??={};c.affinity=cap((c.affinity??30)+aff)}
+let id=j.owner??j.path?.[1]??orders[j.c]?.[1]??repair[j.c][0];if(id>0&&id<people.length)S.friend[id]=cap(S.friend[id]+aff);else if(j.buyer){const c=(S.contacts??={})['@'+j.buyer]??={};c.affinity=cap((c.affinity??50)+aff)}
 if(!j.stop){if(orders[j.c])S.sent++;else S.fixed++}
 let a='#'+j.id+' '+j.c+(j.path?' '+places[j.path[0]]+'→'+places[j.path[1]]:'')+' · '+(j.stop&&!j.loss?j.stop:j.loss?j.loss+'赔 ¥'+j.value:j.partial?'部分签收':late?'逾期 '+(end-cutoff)+' 分':j.defer?'延期九折':j.extension?'延期内送达':'准时')+' · 好感 '+(aff>0?'+':'')+aff+(dues.has(j.id)?' 待结算 ¥':' +¥')+j.price+' · '+(j.weight?j.weight+'kg · 空运 '+j.air+' 趟 / 亲送 '+j.ground+' 趟':j.method)
 S.history.unshift(hm(end)+' '+a);S.log.unshift([1+Math.floor(end/1440),hm(end).split(" ")[1],a])}
@@ -760,7 +760,7 @@ function decide(o,q){
  const now=requestMinute(),t=now%1440,dayNo=Math.floor(now/1440),fix=o.kind==='维修'
  const owner=roleIndex(o.buyer)??opts.friendIndex?.(o.buyer)??(o.buyer===opts.grocer?10:o.owner)
  const idx=Number.isInteger(owner)&&owner>0&&owner<people.length?owner:0
- const affinity=idx?S.friend[idx]:S.contacts?.['@'+o.buyer]?.affinity??30
+ const affinity=idx?S.friend[idx]:S.contacts?.['@'+o.buyer]?.affinity??50
  const extra=affinity>=80?60:affinity>=70?30:0
  const special=!!q&&rescueTypes.includes(o.emergency)&&(opts.verifyEmergency?opts.verifyEmergency(o)===true:!opts.wallet)
  const urgent=special||['急单','外卖'].includes(o.kind),priv=!!o.privateRequest

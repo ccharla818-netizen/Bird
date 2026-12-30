@@ -99,7 +99,7 @@ host.options.weeklyOrder = week => ordersByWeek[week] ?? null
 // 返回 null 表示本周无进货。未提供计划时仍可通过 service.submit 提交真实合同单。
 ```
 
-actor.state() 与 actor.service.inspect() 同时提供 Health、Energy、Satiety、Mood、Money、Affinity。前四项满值 100，资金非负，好感度为按正式编号记录的 0–100 数值表，每人初始 30。旧字段保留。contractIncome 和 contractCount 表示累计已收合同款和已结单数，均在 service.inspect() 中读取。
+actor.state() 与 actor.service.inspect() 同时提供 Health、Energy、Satiety、Mood、Money、Affinity。前四项满值 100，资金非负，好感度为按正式编号记录的 0–100 数值表，每人初始 50。旧字段保留。contractIncome 和 contractCount 表示累计已收合同款和已结单数，均在 service.inspect() 中读取。
 
 ### 小鸟胃
 

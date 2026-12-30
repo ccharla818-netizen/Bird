@@ -31,7 +31,7 @@ const order={name:'书籍',kg:5,qty:10}
  for(const [x,y,v] of rows){b[x]-=v;b[y]+=v}return true}}
  const a=create({minute:600,wallet,grocer:'shop',stock,weeklyOrder:order,validateSnapshot:()=>true}),s=a.service
  const t=a.state()
- assert.deepEqual([t.Health,t.Energy,t.Satiety,t.Mood,t.Money,t.Affinity['杂货铺老板']],[100,100,100,80,100,30])
+ assert.deepEqual([t.Health,t.Energy,t.Satiety,t.Mood,t.Money,t.Affinity['杂货铺老板']],[100,100,100,80,100,50])
  run(a,3);assert.equal(s.inspect().orders[0].status,'待结算')
  assert.equal(s.inspect().earned,0);assert.equal(s.inspect().contractIncome,0)
  assert.equal(b.shop,96);assert.equal(b['托管'],4)
@@ -39,7 +39,7 @@ const order={name:'书籍',kg:5,qty:10}
  assert.equal(b[id],104);assert.equal(b['托管'],0);assert.equal(b.shop,96)
  assert.equal(s.inspect().contractIncome,4);assert.equal(s.inspect().earned,4)
  assert.equal(stock[0].qty,10);assert.equal(stock[1].qty,10)
- assert.ok(a.state().Affinity['杂货铺老板']>30)
+ assert.ok(a.state().Affinity['杂货铺老板']>50)
 }
 {
  const a=create({minute:600,grocer:'shop',weeklyOrder:()=>null})
