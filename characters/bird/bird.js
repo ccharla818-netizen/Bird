@@ -12,6 +12,15 @@ function roleIndex(id){
 function perceive(p,contact=false){
  return !!p&&p.sameFloor===true&&p.blocked===false&&Number.isFinite(p.distance)&&p.distance>=0&&p.distance<=(contact?1:6)
 }
+const dialogue=Object.freeze({"request":"我想要购买一份...,谢谢！","accept":"好的！无人机会去码头取货送到你店里，大货我会亲自运。","decline":"对不起，今晚排单满了，最早要明天，可以接受吗？"})
+function accepted(o){
+ if(o.kind==='维修')return '好的！我来检修。'
+ if(o.from===9&&o.to===10)return dialogue.accept
+ return o.large?'好的！大货我会亲自运。':'好的！我会按你填的地址取货、送达。'
+}
+function refused(reason){
+ return /下班前来不及完成|今天的工作时间已满|积压超过 6 小时/.test(reason)?dialogue.decline:''
+}
 const priv={};
 (function(root){
   const presets=Object.fromEntries(['烤箱','灶具','农业机械','医疗设备','对讲机','音响','冰柜','家电','规划设备'].map(n=>[n,[1,'次']]))
@@ -622,6 +631,7 @@ function buy(item){
  try{
  const meal=['普通餐','高级餐'].includes(item)
  if(meal&&(S.lunch||S.meals||tick()<29||tick()>=33))return false
+ if(meal)log(dialogue.request.replace('...',item))
  const offer=opts.offer?.(item,ID,1)
  if(!offer||!Number.isFinite(offer.price)||offer.price<0||offer.stock<1)throw Error('暂无可用报价')
  if(item==='普通餐')S.lunchPrice=offer.price
@@ -744,10 +754,10 @@ function rejectOrder(o,d){
  const receipt={item:o.name.trim(),result:d.result,reason:d.reason,icon:d.icon,minute:d.now,probability:d.probability,buyer:o.buyer,face:!!o.inPerson,mood:gain,affinity:-(d.loss||0)}
  rememberRefusal(o,d,receipt)
  S.refusals??=[];S.refusals.unshift({key:o.requestId?key:null,...receipt});S.refusals.length=Math.min(100,S.refusals.length)
- log(d.result+' · '+d.reason)
+ log(refused(d.reason)||d.result+' · '+d.reason)
  throw refusalError(receipt)
 }
-function refusalError(r){return Object.assign(Error(r.result+' · '+r.reason+'。未扣款。'),{refusal:r})}
+function refusalError(r){return Object.assign(Error((refused(r.reason)?refused(r.reason)+'　':'')+r.result+' · '+r.reason+'。未扣款。'),{refusal:r})}
 function quote(o){
  if(!o||typeof o.buyer!=='string'||!o.buyer.trim()||[ID,'托管','系统','大城市'].includes(o.buyer)||!o.name?.trim()||o.name.length>60)throw Error('请填写委托人和物品名称')
  if(roleIndex(o.buyer)===0)throw Error('本人不能作为居民委托人');if(opts.authorize&&!opts.authorize(o.buyer))throw Error('请使用本人的居民账户');let fix=o.kind==='维修',urgent=['外卖','急单'].includes(o.kind)
@@ -798,6 +808,7 @@ function submit(o){
  if(fix)j.device=o.asset||'resident-'+j.id
  if(rule.idx)j.owner=rule.idx;else if(j.buyer)j.owner=0
  if(o.requestId)requests.set(key,j.id)
+ log(accepted(o))
  return j.id
 }
 function detail(j){
@@ -1739,7 +1750,7 @@ let refusalFrame
  $('kind').onchange=()=>{listTools();if($('kind').value==='外卖')$('from').value=1;calc()}
  $('request').onsubmit=e=>{e.preventDefault();if(lock)return;lock=true
  try{token??=Date.now()+'-'+Math.random();let o=draft(),q;feedback(null);try{q=api.quote(o)}catch(e){if(shown!==null)throw e}if(q&&(q.fee!==shown||$('send').textContent.startsWith('咨询')&&!o.unpaid&&q.balance>=q.fee))throw Error('价格变化，请核对后重新提交')
- const id=api.submit(o);host.dispatchEvent(new CustomEvent('bird-order'));$('feedback').textContent='已提交 #'+id+' · '+o.name+'，预付 '+q.fee+' 币。可在全部订单中跟踪。';$('item').value='';$('qty').value=1;estimate();token=undefined
+ const id=api.submit(o);host.dispatchEvent(new CustomEvent('bird-order'));$('feedback').textContent=accepted(o)+'　已提交 #'+id+' · '+o.name+'，预付 '+q.fee+' 币。可在全部订单中跟踪。';$('item').value='';$('qty').value=1;estimate();token=undefined
   }catch(e){$('feedback').textContent=e.message;if(e.refusal){feedback(e.refusal);token=undefined;host.dispatchEvent(new CustomEvent('bird-refusal',{detail:e.refusal}))}}finally{lock=false;refresh()}}
  const meter=(n,v,m=100)=>'<section>'+safe(n)+'　<b>'+Math.round(v)+' / '+m+'</b><progress max="'+m+'" value="'+v+'"></progress></section>'
  function extras(j){
@@ -1804,7 +1815,7 @@ function residentPage(host,actor,resident,labels){
  const timer=setInterval(page.refresh,500)
  return ()=>{clearInterval(timer);host.replaceChildren()}
 }
-const pkg=root.BirdMechanic={perceive,drawSwift,airClips,swiftStage,dockPose,caption,renderActor,clips,navigation,gear,residentPage,counter,cfg,create,draw,model,mount,wear:W,boxes}
+const pkg=root.BirdMechanic={dialogue,accepted,perceive,drawSwift,airClips,swiftStage,dockPose,caption,renderActor,clips,navigation,gear,residentPage,counter,cfg,create,draw,model,mount,wear:W,boxes}
 function connect(host){if(host)mount(host)}
 if(root.addEventListener)root.addEventListener('halfsky:host',e=>connect(e.detail))
 const manual=root.document?.currentScript?.hasAttribute('data-manual')
