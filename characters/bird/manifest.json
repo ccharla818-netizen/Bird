@@ -1,6 +1,6 @@
 {
   "id": "halfsky.mechanic",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "serviceTitle": "好鸟物流·维修",
   "role": "机械维修师兼无人机物流运营者",
   "entry": "bird.js",
@@ -19,9 +19,10 @@
     "drones": 1,
     "Health": 100,
     "Energy": 100,
-    "Satiety": 50,
+    "Satiety": 100,
     "Mood": 80,
     "Money": 100,
     "Affinity": 30
-  }
+  },
+  "roleId": "R007"
 }

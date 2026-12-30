@@ -99,11 +99,11 @@ host.options.weeklyOrder = week => ordersByWeek[week] ?? null
 // 返回 null 表示本周无进货。未提供计划时仍可通过 service.submit 提交真实合同单。
 ```
 
-actor.state() 与 actor.service.inspect() 同时提供 Health、Energy、Satiety、Mood、Money、Affinity。前四项满值 100，资金非负，好感度为按居民名称记录的 0–100 数值表，每人初始 30。旧字段保留。contractIncome 和 contractCount 表示累计已收合同款和已结单数，均在 service.inspect() 中读取。
+actor.state() 与 actor.service.inspect() 同时提供 Health、Energy、Satiety、Mood、Money、Affinity。前四项满值 100，资金非负，好感度为按正式编号记录的 0–100 数值表，每人初始 30。旧字段保留。contractIncome 和 contractCount 表示累计已收合同款和已结单数，均在 service.inspect() 中读取。
 
 ### 小鸟胃
 
-普通餐和高级餐每次使用 0.8 标准份，恢复 24 点饱腹。商家接口 offer(item, buyer, portions) 收到实际份量，price 为这次的总报价。成交时 done(portions) 可据此扣库存。其他商品份量传 1。角色状态的 foodToday 只统计实际吃下的份量，每天 09:00 随进餐次数重置。
+每天 14:30 买一整份午餐，可延至 16:30 前。offer(item,buyer,1) 返回整份价格和可选 stock，成交调用 done(1)。无赊餐。初始饱腹 100，单人每 30 分钟 −1，午餐 +48（普通基础 24 × 2），体力 +15。09:00 清零餐数，饱腹不重置。
 
 ## 居民委托判断
 
@@ -115,7 +115,11 @@ actor.state() 与 actor.service.inspect() 同时提供 Health、Energy、Satiety
 
 ## 经营与调度补充规则
 
-- 余额达到 30 币时按正常餐饮规则进餐，低于 30 币时节省餐费。单人演示允许紧急治疗先记账，健康恢复至 30 后每次还款保留至少 10 币。合场使用共享钱包时，医生须通过 allowCredit({key,from,to,fee}) 明确返回 true，未获确认继续候诊。
+- 低于 30 币仍优先购买普通午餐。单人演示允许紧急治疗先记账，健康恢复至 30 后每次还款保留至少 10 币。合场使用共享钱包时，医生须通过 allowCredit({key,from,to,fee}) 明确返回 true，未获确认继续候诊。
 - 同一居民的同一物品与路线遇到有情绪或关系影响的拒单后，通常等待 60 分钟，午休 30 分钟，恶作剧 120 分钟。休闲活动已结束可提前重试。紧急求助单独核实。小修最低体力 30，中修和大修 50。指定截止时间按社区累计分钟填写，日程每 30 分钟决策一次。
 - 已托管的周合同遇到阻碍可延期至原截止后 24 小时。候诊时设备正常可自动发出适合空运的小件，强风暂停新起飞，雨天普通配送航速降低 15%。未交付退回运费，单人演示的混合批次按已签收重量占比分账。合场接入实体库存时按整批交接。可通过 onContractDelay({id,buyer,until}) 接收延期提醒。
 - 每天最多完成 3 件试制。每周按产量的三分之二向下取整外销，每件 10 币。经营统计里可以把 2 件往周留存拆回 1 个零件，本周新作和外销预留不参与拆解。
+
+## 1.8.0 合场接口
+
+R007 对应 mechanic。设备有剩余次数时全额产出，归零停用。perceive({sameFloor:true,blocked:false,distance:6}) 判断感知，第二参数 true 要求一格内。地图方提供距离、遮挡及楼层。03:00 至 09:00 只接受核验救援，接入钱包时由 verifyEmergency 核验。普通餐预留默认 6 币，可用 mealPrice 指定，后续采用普通餐报价。

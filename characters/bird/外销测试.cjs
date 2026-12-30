@@ -29,7 +29,8 @@ for(const n of [0,1,2,3,10,24]){
  const count=Math.floor(n*2/3)
  assert.equal(api.sales().income,0);api.retry();assert.equal(api.sales().income,0)
  run(b,5);assert.equal(api.sales().last.returned,Math.ceil(count/10))
- assert.equal(api.sales().stock,4+n-count)
+ // 新日程提前回家，测试窗口内可能已完成新一周的试制。
+ assert.equal(api.sales().stock-api.sales().made,4+n-count)
  assert.equal(api.sales().income,10*count)
 }
 const b=make({minute:10050,initialBalances:{大城市:0}}),api=b.service,d=JSON.parse(api.save())

@@ -1,6 +1,6 @@
 {
   "id": "halfsky.mechanic",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "serviceTitle": "好鸟物流·维修",
   "role": "机械维修师兼无人机物流运营者",
   "entry": "bird.js",
@@ -19,7 +19,7 @@
     "drones": 1,
     "Health": 100,
     "Energy": 100,
-    "Satiety": 50,
+    "Satiety": 100,
     "Mood": 80,
     "Money": 100,
     "Affinity": 30
@@ -72,26 +72,26 @@
   "state": {
     "Health": 100,
     "Energy": 100,
-    "Satiety": 50,
+    "Satiety": 100,
     "Mood": 80,
     "Money": 100,
     "Affinity": {
-      "早餐店老板": 30,
-      "牧师": 30,
-      "疗愈师": 30,
-      "发明家奶奶": 30,
-      "规划师": 30,
-      "特殊访客": 30,
-      "执法者": 30,
-      "音乐剧演员": 30,
-      "小偷": 30,
-      "杂货铺老板": 30
+      "R006": 30,
+      "R011": 30,
+      "R001": 30,
+      "R009": 30,
+      "R003": 30,
+      "R005": 30,
+      "R002": 30,
+      "R010": 30,
+      "R004": 30,
+      "R008": 30
     },
-    "mealPortion": 0.8,
-    "satietyRate": 1.25,
+    "mealPortion": 1,
+    "satietyRate": 2,
     "foodToday": 0,
-    "mealSatiety": 24,
-    "satiety": 50,
+    "mealSatiety": 48,
+    "satiety": 100,
     "affinity": [
       30,
       30,
@@ -134,5 +134,6 @@
     "script": "bird.js",
     "preview": "index.html",
     "guide": "README.md"
-  }
+  },
+  "roleId": "R007"
 }

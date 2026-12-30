@@ -1,12 +1,22 @@
 (function(root){
 'use strict'
 if(root.BirdMechanic)return
-const ID='halfsky.mechanic',cfg={id:ID,version:'1.7.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1,Health:100,Energy:100,Satiety:50,Mood:80,Money:100,Affinity:30}}
+const ID='halfsky.mechanic',cfg={id:ID,roleId:'R007',version:'1.8.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'bird.png',model:'bird.glb',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:100,energy:100,health:100,mood:80,parts:30,drones:1,Health:100,Energy:100,Satiety:100,Mood:80,Money:100,Affinity:30}}
+const roleCodes=['mechanic','chef','shepherd','doctor','inventor','planner','prankster','officer','performer','thief','mio']
+const roleIds=['R007','R006','R011','R001','R009','R003','R005','R002','R010','R004','R008']
+function roleIndex(id){
+ const key=String(id).split('-')[0],i=roleIds.indexOf(key)
+ const n=i<0?roleCodes.indexOf(key):i
+ return n<0?undefined:n
+}
+function perceive(p,contact=false){
+ return !!p&&p.sameFloor===true&&p.blocked===false&&Number.isFinite(p.distance)&&p.distance>=0&&p.distance<=(contact?1:6)
+}
 const priv={};
 (function(root){
-  const presets={烤箱:[2,'次'],灶具:[1,'次'],农业机械:[4,'次'],医疗设备:[2,'次'],对讲机:[3,'天'],音响:[5,'场'],冰柜:[4,'天'],家电:[1,'天'],规划设备:[2,'天']}
+  const presets=Object.fromEntries(['烤箱','灶具','农业机械','医疗设备','对讲机','音响','冰柜','家电','规划设备'].map(n=>[n,[1,'次']]))
   function num(x){if(!Number.isFinite(x)||x<0)throw RangeError('需要非负数');return x}
-  function efficiency(d){return d>=100&&Number.isFinite(d)?1:1-Math.cos(num(d)*Math.PI/200)}
+  function efficiency(d){return num(d)>0?1:0}
   function attach(id,owner,name,rate,unit,d=100){
     const defaults=presets[name]||[]
     rate=rate??defaults[0];unit=unit??defaults[1]
@@ -144,7 +154,7 @@ function recycle(){
  S.friend[4]=cap(S.friend[4]+1);meet();log('发明家回收 '+tx.scrap+' 个旧件，获得 '+count+' 个再生机械零件，已入库')
  return count
 }
-function init(){S={scrap:0,recycled:0,birds:0,workN:0,indoor:0,thirst:0,breakUntil:0,doctor:0,owed:0,claims:0,rain:false,gear:Object.keys(TownWear.presets).map((name,i)=>TownWear.attach('demo'+i,[1,1,2,3,7,8,10,10,5][i],name)),mode:'auto',burst:0,n:opts.minute===undefined?18:Math.max(0,Math.floor(opts.minute/30)),e:100,h:100,m:80,b:50,w:50,p:30,k:Infinity,x:0,perf:0,bots:[bot()],friend:people.map(()=>30),loc:0,old:0,a:'起床 · 准备出门',q:[],todo:[],supply:0,lock:0,lost:0,log:[],fixed:0,sent:0,money:100,weekly:!!opts.weekly,weekDay:1,weekEarn:0,weekCount:0,items:opts.live?[...packed(8,false,true),...packed(12,true)]:packed(20,false,true),meals:0,costs:{meal:0,drink:0,book:0,show:0,clinic:0},earn:0,repIncome:0,partsSpent:0,spent:0,late:0,id:0,sleep:0,lastSleep:0,lunch:0,dinner:0,book:false,study:0,drink:false,history:[],auto:!!opts.samples,buy:true};dt=sel=0;daily();render()}
+function init(){S={startedAt:opts.minute??540,scrap:0,recycled:0,birds:0,workN:0,indoor:0,thirst:0,breakUntil:0,doctor:0,owed:0,claims:0,rain:false,gear:Object.keys(TownWear.presets).map((name,i)=>TownWear.attach('demo'+i,[1,1,2,3,7,8,10,10,5][i],name)),mode:'auto',burst:0,n:opts.minute===undefined?18:Math.max(0,Math.floor(opts.minute/30)),e:100,h:100,m:80,b:100,w:50,p:30,k:Infinity,x:0,perf:0,bots:[bot()],friend:people.map(()=>30),loc:0,old:0,a:'起床 · 准备出门',q:[],todo:[],supply:0,lock:0,lost:0,log:[],fixed:0,sent:0,money:100,weekly:!!opts.weekly,weekDay:1,weekEarn:0,weekCount:0,items:opts.live?[...packed(8,false,true),...packed(12,true)]:packed(20,false,true),meals:0,costs:{meal:0,drink:0,book:0,show:0,clinic:0},earn:0,repIncome:0,partsSpent:0,spent:0,late:0,id:0,sleep:0,lastSleep:0,lunch:0,dinner:0,book:false,study:0,drink:false,history:[],auto:!!opts.samples,buy:true};dt=sel=0;daily();render()}
 function daily(){if(!S.auto)return
 let i=day()-1;order(['寄送杂货','配送图纸','配送早餐'][i%3],'正常单');order(Object.keys(repair)[i%5],'正常单');if(i%3===0)order('调试音箱','缓单')}
 function order(c,type,r,items,path){if(orders[c])path=endpoints(c,path)
@@ -161,7 +171,7 @@ if(c==='主角'){sel=0;render();return}
 if(orders[c]||repair[c]){order(c,type||(c==='配送急药'?'急单':'正常单'),r);msg=S.log[0][2]}
 else if(c==='补货'){
 if(S.supply)msg='已订购，'+stamp(S.supply)+' 到货'
-else if(S.money<5)msg='余额不足 5 元'
+else if(S.money<5+reserve())msg='预留午餐后不足 5 币'
 else{S.supply=S.n-tick()+66;try{transfer(ID,'大城市',5,'采购 20 个零件')}catch(e){S.supply=0;log(e.message);return}S.partsSpent+=5;msg='向大城市订购 20 件零件，−¥5，'+stamp(S.supply)+' 到货'}}
 else if(c==='干扰面板'){incident(6,'恶作剧');S.lock=2;S.m=cap(S.m-10);msg='面板受扰，需 2 步复位'}
 else if(c==='偷走零件'){incident(9,'偷窃');let z=Math.min(2,S.p);if(z)S.m=cap(S.m-10);S.lost+=z;S.p-=z;msg='失窃 '+z+' 件零件'}
@@ -255,6 +265,7 @@ function assign(min){
 let flown=0;function fleet(until=30){
  if(!flown)for(let d of S.bots)d.trace=[]
  for(;flown<until;flown++){let i=flown
+ if(opts.live&&i===29&&!opts.readSatiety)S.b=cap(S.b-1)
  let min=(S.n-1)*30+i
  if(i){S.n--;assign(min);S.n++}
  for(let d of S.bots){
@@ -263,7 +274,7 @@ let flown=0;function fleet(until=30){
  bucket().busy++;f.age++
  if(f.cityWeek){cityMinute(d,f,min);continue}
  if(!f.aborted&&!f.self&&f.age===f.a+4)handover(f.j,'运输中','无人机 '+(1+S.bots.indexOf(d)))
- if(!f.aborted&&f.age===f.sign){if(f.self){S.lunch=2;log('午饭已送到，免配送费')}else{f.j.at=min+1;if(!f.j.loads.length)f.j.finalDrone=S.bots.indexOf(d);delivered(f.j);bucket().air++;d.count=(d.count||0)+1}}
+ if(!f.aborted&&f.age===f.sign){if(f.self&&S.lunch===1){S.lunch=2;log('午饭已送到，免配送费')}else if(!f.self){f.j.at=min+1;if(!f.j.loads.length)f.j.finalDrone=S.bots.indexOf(d);delivered(f.j);bucket().air++;d.count=(d.count||0)+1}}
  if(f.age>=f.t){d.km=(d.km||0)+f.L/1000;d.f=null}
  }else if(d.d>=30&&S.service?.d!==d&&!(d.readyAt>min)){let z=Math.min(20/30,100-d.b,S.k*10);d.b=Math.min(100,d.b+z);S.k=Math.max(0,S.k-z/10)}
  }}
@@ -339,24 +350,24 @@ function closeSalesWeek(){
 
 function develop(){
 const vStock=inventions();vStock.made++;vStock.stock++;bucket().produced=(bucket().produced||0)+1
-let v=(S.book&&S.dinner>=4?10:5)+(S.inspired?2:0);S.inspired=false
+let v=(S.book&&S.readTonight?10:5)+(S.inspired?2:0);S.inspired=false
 if(S.perf<100){xp(v);if(S.x>=100)log('研发已满 · 等待补充零件')}
 else v=0
 S.m+=5;log('小发明完成 · 经验 +'+v)}
 function rest(a){S.a=a;S.e+=4;S.m+=2;if(/看云|观鸟/.test(a)){S.loc=6;S.m+=2;if(++S.birds===2){S.inspired=true;log('观察飞鸟满 1 小时 · 下一次发明 +2 经验')}}}
-// 小鸟胃：以普通居民的一份餐为单位，商家对实际份量报价。
-const mealPortion=0.8, satietyRate=1/mealPortion
+// 每个生活日只买一整份午餐。0 未购、1 在途、2 已领、3 已吃。
+const mealPortion=1,satietyRate=2
 function mealStats(){
- return {mealPortion,satietyRate,foodToday:S.foodToday??S.meals,mealSatiety:24*satietyRate*mealPortion}
+ return {mealPortion,satietyRate,foodToday:S.foodToday??S.meals,mealSatiety:(opts.mealBase??24)*satietyRate}
 }
-function mealTier(){return S.money>200?'餐馆 · >18 币':S.money>=30?'日常 · 5–18 币':'节省 · 两天一餐'}
-function canEat(){return S.money>=30||(S.lastMeal==null||S.n-S.lastMeal>=96)}
+function reserve(){return S.lunchPrice??opts.mealPrice??6}
 function eat(){
- if(!S.takeout&&!canEat()){S.a='喝水充饥';S.w+=32;return}
- const tier=S.takeout&&S.packedTier||mealTier();S.packedTier=null;if(!S.takeout&&!buy(S.money>200?'高级餐':'普通餐')){S.a='未购餐 · 喝水';S.w+=32;return}S.takeout=false;S.lastMeal=S.n;const before=S.b
- S.foodToday=cash((S.foodToday??S.meals)+mealPortion)
- S.meals++;S.b=cap(S.b+mealStats().mealSatiety);S.e+=15
- S.a+=' · '+tier;log('小鸟胃 · 吃了 '+mealPortion+' 份，饱腹 +'+(S.b-before)+'，今日共 '+S.foodToday+' 份')
+ if(S.meals||S.lunch!==2)return
+ S.lunch=3;S.meals=S.foodToday=1;S.lastMeal=S.n
+ const before=S.b
+ S.b=cap(S.b+mealStats().mealSatiety);S.e+=15;opts.onMeal?.({id:ID,minute:S.n*30,satiety:S.b-before,energy:15})
+ S.loc=S.byAir?0:1;S.a=S.byAir?'店内吃自送外卖':'餐饮店吃午餐'
+ log(S.a+' · 整份午餐，饱腹 +'+(S.b-before))
 }
 function music(){if(S.money<80||!buy('音乐节目'))return rest('安静休息');S.a='听音乐剧演员的节目';S.e+=4;S.m+=6}
 function meet(){if(S.meetDay!==dayForNight()){S.meetDay=dayForNight();xp(2);log('与发明家交流 · 经验 +2')}}
@@ -401,10 +412,14 @@ if(working)S.loc=0
 
 
 if((working||urgent)&&S.lock){S.lock--;S.a='复位面板';return};if(working&&S.check&&!S.bots[0].f){S.check=false;if(mend(S.bots[0]))return;log('首机无需维修或资源不足')}
-if(t>=29&&(!urgent||S.lunch===2)&&S.lunch!==3){
-if(!canEat()&&S.lunch===0){eat();S.lunch=3;return}if(S.lunch===0&&S.e<60){if(dispatch({c:'自用午餐',path:endpoints('自用午餐'),mass:1},true)){S.lunch=1;return}
-let broken=S.bots.find(d=>!d.f&&d.d<30);if(broken&&mend(broken))return;if(t<40){rest('等无人机空闲或充电');return}}
-if(S.lunch!==1){S.loc=S.lunch===2?0:1;S.a=S.lunch===2?'店内吃自送外卖':'早餐店吃午餐';eat();S.lunch=3;log(S.a+' · 30 分钟');return}}
+if(t>=29&&t<33&&!urgent&&!S.meals){
+ if(!S.lunch){
+  if(!(S.money>200&&buy('高级餐'))&&!buy('普通餐')){S.a='午餐未成交 · 喝水解渴';S.w+=32;return}
+  if(S.e<60&&t<32&&dispatch({c:'自用午餐',path:endpoints('自用午餐'),mass:1},true)){S.byAir=true;S.lunch=1;return}
+ }
+ if(S.lunch===1){rest('等待午餐');return}
+ eat();return
+}
 if(working&&!urgent&&(S.w<=45||S.m<40&&!S.drink)){const purchased=S.m<40&&buy('饮料');S.loc=purchased?1:0;S.a=purchased?'早餐店买饮料':'店里喝水';S.w+=32;if(purchased){S.m+=10;S.drink=true};log(S.a);return}
 if(working&&t>=30&&t<33&&!urgent){if(t===32)music();else rest('午休');return}
 for(let j of active){if(j.loads&&!j.loads[0]?.land&&S.bots.some(d=>d.f)&&j.due-S.n>4&&j.type!=='急单')continue;job(j);if(j.state!=='缺件'||j.left)return}
@@ -415,7 +430,7 @@ if(bad&&mend(bad))return;
 if(S.study)return study()
 if(S.workN>=16&&!S.rain)return rest('看云观鸟')
 if(S.chat){let i=S.chat;S.chat=0;S.friend[i]=cap(S.friend[i]+3);S.m+=4;S.a='与'+people[i]+'聊天';return}
-if(!S.todo.length&&t===26&&opts.nearby){let i=opts.nearby();if(people[i]&&i){S.chat=i;S.a='打招呼';return}}
+if(!S.todo.length&&t===26&&opts.nearby){let p=opts.nearby(),i=typeof p==='object'?(perceive(p,true)?roleIndex(p.id):null):roleIndex(p)??p;if(people[i]&&i){S.chat=i;S.a='打招呼';return}}
 let c=S.todo.shift()
 if(c==='交换旧件'){S.loc=4;S.a=recycle()?'交换旧件':'未交换旧件';return}
 if(c==='找回零件'){S.p+=S.lost;S.lost=0}
@@ -426,15 +441,16 @@ if(c&&c!=='小发明'){S.a=pretty(c);log(S.a);return}
 if(c&&S.e>=50&&S.x<100&&S.p&&S.k>=1)return study()
 if(c)S.todo.unshift(c)
 if(!S.rain&&(t===35||S.m<60&&tick()%2===0))return rest('看云观鸟');return rest(t===20?'开店巡检':t===43?'清点工具、关店':S.loc===0?'坐着发呆':'发呆')}
-if(S.dinner<4){
-if(S.dinner===0){S.loc=1;S.packedTier=mealTier();S.takeout=canEat()&&buy(S.money>200?'高级餐':'普通餐');S.a=S.takeout?'下班 · 早餐店打包晚餐':'下班 · 准备喝水充饥'}
+if(S.dinner<3){
+if(S.dinner===0)S.dinner=1
 if(S.dinner===1){S.loc=10;S.a='逛杂货铺';let found=dayForNight()%2===1;S.readTonight=false;S.book=found&&S.buy&&S.money>=40&&buy('书籍');if(S.book)S.m=cap(S.m+5);if(S.book)S.a+=' · 买到书';log(found?(S.book?'买到机械书，今晚经验翻倍':'发现书籍，未购买'):'今晚没有新书')}
 if(S.dinner===2){S.loc=11;S.a=S.book?'带着新书步行回家':'步行回家';spendEnergy(3)}
-if(S.dinner===3){S.loc=11;if(S.takeout){S.a='在家吃晚饭';eat()}else S.a='喝水充饥';S.w+=32}
+
 log(S.a);S.dinner++;return}
 S.loc=11
 if(t===6&&S.m>60&&S.p&&S.e>=50&&rnd(day()+73)<.2){S.a='灵感突现 · 补画草图';xp(1);return}
 if(night(t)){S.a='睡眠';S.e+=Math.round((S.sleep+1)*25/3)-Math.round(S.sleep*25/3);S.sleep++;return}
+if(S.dinner===3){S.dinner=4;S.w+=32;if(!S.book){S.a='在家喝水休息';return}}
 if(S.book&&!S.readTonight){S.a='在家读新书';S.readTonight=true;return}
 if(S.m>=30&&(S.study||S.x<100&&t<=4&&t%2===0&&S.p>0&&S.k>=1&&S.e>=50&&S.m>=30))return study()
 music()}
@@ -476,7 +492,7 @@ function medicalBalance(){return cash((S.bills||[]).reduce((n,b)=>n+b.left,0))}
 function repay(){
  const b=S.bills?.[0]
  if(!b||S.h<30)return
- const n=Math.min(b.left,Math.max(0,cash(amount(ID)-10)))
+ const n=Math.min(b.left,Math.max(0,cash(amount(ID)-Math.max(10,reserve()))))
  if(!n)return
  try{transfer(ID,b.to,n,'归还治疗费',b.key+'-'+b.left)}
  catch(e){S.notice='医疗欠款待重试 · '+e.message;return}
@@ -546,14 +562,14 @@ function dismantle(){
 }
 function endDay(){
  let sleep=S.sleep>=12?3:S.sleep>=8?-2:S.sleep>=4?-5:-10
- let food=-4*Math.max(0,2-S.meals)
+ let food=S.meals||opts.sharedMeals||S.n*30-(S.startedAt??540)<1440?0:-4
  S.h=S.h===0?0:cap(S.h+sleep+food);log('健康结算 · 睡眠 '+sleep+'，漏餐 '+food+'，实际用餐 '+S.meals+' 次')
  if(S.rain)S.m=cap(S.m-1)
  S.birds=0;S.woken=false
- for(let item of S.gear)wearItem(item,'天',1)
+
 }
 function next(){shopApi.retry();repay();weekly();monitor();contractWatch();let partStart=S.p;bucket().available+=30*S.bots.length;S.money=amount(ID);S.log.length=Math.min(100,S.log.length);S.history.length=Math.min(50,S.history.length);
-S.old=S.loc;S.b=cap(S.b-1);S.w=cap(S.w-2);S.dispatched=false;S.work=false;S.ind=false;let halted=emergency();S.blocked=halted||S.lock>0
+S.old=S.loc;S.b=cap(opts.readSatiety?.()??(opts.live?S.b:S.b-1));S.w=cap(S.w-2);S.dispatched=false;S.work=false;S.ind=false;let halted=emergency();S.blocked=halted||S.lock>0
 let before=S.q.filter(j=>j.state!=='在途'&&j.type==='急单'&&orders[j.c]).length
 if(!halted){if(S.q.some(j=>j.type==='急单'&&j.state!=='在途')&&S.a==='睡眠'&&night(tick()))S.m=cap(S.m-8);assign(S.n*30)
 if(before&&night(tick())&&!pending().length&&!S.q.some(j=>j.hand||j.type==='急单'&&!orders[j.c]))S.a='夜间响应 · 调度无人机'
@@ -565,12 +581,12 @@ if(S.workN>8&&S.workN%2===0)S.m-=3
 if(S.workN>20&&S.workN%4===0){S.h-=2;log('连续工作超时 · 健康 −2')}
 if(S.indoor&&S.indoor%12===0)S.m-=5
 for(let k of ['h','m','b','w','e'])S[k]=cap(S[k])
-if(!halted)assemble();if(!halted&&S.p<=10&&!S.supply&&S.money>=5)add('补货')
+if(!halted)assemble();if(!halted&&S.p<=10&&!S.supply&&S.money>=5+reserve())add('补货')
 bucket().parts+=Math.max(0,partStart-S.p);if(S.work||S.dispatched)bucket().work+=.5;if(S.a==='睡眠')bucket().sleep+=.5;if(S.dispatched&&/发呆|巡检/.test(S.a))S.a='遥控派飞';if(S.a!==S.lastAction){log(S.a);S.lastAction=S.a}S.n++;flown=0;if(!opts.live)fleet()
 if(S.n%336===0)closeSalesWeek()
 if(tick()===18){endDay()
 S.lastSleep=S.sleep;S.a=S.h<30?healthState():'起床 · 新的一天';log('09:00 起床 · 实睡 '+S.sleep/2+' 小时，恢复额度 '+Math.round(S.sleep*25/3))
-S.sleep=S.lunch=S.dinner=0;S.drink=false;S.book=false;S.k=Infinity;S.meals=0;S.foodToday=0
+S.byAir=false;S.sleep=S.lunch=S.dinner=0;S.drink=false;S.book=false;S.k=Infinity;S.meals=0;S.foodToday=0
 if(S.supply&&S.supply<=S.n){S.supply=0;S.p+=20;log('大城市发货抵达 · 零件 +20');assemble();for(let j of S.q)if(j.state==='缺件')j.state=''}
 daily()}
 if(!S.skip)render()}
@@ -604,10 +620,16 @@ function pay(rows,note,key=session+'-'+(++serial),minute=S.n*30){
 function transfer(from,to,n,note,key){return pay([[from,to,n]],note,key)}
 function buy(item){
  try{
- const portions=['普通餐','高级餐'].includes(item)?mealPortion:1
- const offer=opts.offer?.(item,ID,portions)
- if(offer&&['音乐节目','书籍','饮料'].includes(item)&&amount(ID)-offer.price<5)throw Error('保留 5 币采购金');if(!offer)throw Error('暂无报价')
- transfer(ID,offer.seller,offer.price,portions===1?item:item+' · '+portions+' 份');offer.done?.(portions);return true
+ const meal=['普通餐','高级餐'].includes(item)
+ if(meal&&(S.lunch||S.meals||tick()<29||tick()>=33))return false
+ const offer=opts.offer?.(item,ID,1)
+ if(!offer||!Number.isFinite(offer.price)||offer.price<0||offer.stock<1)throw Error('暂无可用报价')
+ if(item==='普通餐')S.lunchPrice=offer.price
+ if(!meal&&amount(ID)-offer.price<reserve())throw Error('保留午餐费')
+ transfer(ID,offer.seller,offer.price,item)
+ if(meal)S.lunch=2
+ try{offer.done?.(1)}catch(e){log(item+'已付款，商家需核对库存回执')}
+ return true
  }catch(e){S.notice=item+' · '+e.message;log(S.notice);return false}
 }
 const dues=new Map()
@@ -631,12 +653,12 @@ function release(j,end){
   if(j.fix)S.repIncome=cash(S.repIncome+j.price)
   const drone=S.bots[j.finalDrone];if(drone)drone.income=cash((drone.income||0)+j.price)
  }
- try{opts.onSettle?.({buyer:j.buyer,path:j.path,order:j.id,fee:j.price,asset:j.device,scrap:j.fix?.parts||0,after:j.fix?.after,late:end>j.due*30,minute:end})}catch(e){log('交付回执异常 · '+e.message)}
+ try{opts.onSettle?.({buyer:j.buyer,path:j.path,order:j.id,fee:j.price,asset:j.device,scrap:j.fix?.parts||0,after:j.fix?.after,late:end>Math.round(j.due*30)+(j.extension&&j.type==='合同'?1440:0),minute:end})}catch(e){log('交付回执异常 · '+e.message)}
 }
 const rescueTypes=['救命药品','医疗设备故障','自然灾害','公共设施抢修','执法紧急协助','生命危险']
 const requestMinute=()=>Math.max(0,opts.nowMinute?.()??(S.n*30-(opts.live&&S.n*30>(opts.minute??540)?30-flown:0)))
 function incident(who,type,value=1){
- const now=requestMinute(),key='@'+who,r=(S.contacts??={})[key]??={}
+ const now=requestMinute(),key='@'+(roleIndex(who)??who),r=(S.contacts??={})[key]??={}
  if(type==='欠款')r.debt=Math.max(0,Number(value)||0)
  if(type==='偷窃')r.theft=Math.floor(now/1440)
  if(type==='恶作剧'){
@@ -646,7 +668,7 @@ function incident(who,type,value=1){
 }
 function decide(o,q){
  const now=requestMinute(),t=now%1440,dayNo=Math.floor(now/1440),fix=o.kind==='维修'
- const owner=opts.friendIndex?.(o.buyer)??(o.buyer===opts.grocer?10:o.owner)
+ const owner=roleIndex(o.buyer)??opts.friendIndex?.(o.buyer)??(o.buyer===opts.grocer?10:o.owner)
  const idx=Number.isInteger(owner)&&owner>0&&owner<people.length?owner:0
  const affinity=idx?S.friend[idx]:S.contacts?.['@'+o.buyer]?.affinity??30
  const extra=affinity>=80?60:affinity>=70?30:0
@@ -656,7 +678,7 @@ function decide(o,q){
  const stop=(reason,icon,result='直接拒绝',mood=0,loss=0)=>({...base,reason,icon,result,mood,loss,allowed:false})
  const later='建议改期',wait='暂时拒绝'
  const base={allowed:true,idx,affinity,extra,special,urgent,now,probability:0}
- if(o.kind==='合同')return base
+ if(o.inPerson&&o.proximity&&!perceive(o.proximity,true))return stop('需同层无遮挡并靠近至一格内','cross');if(o.kind==='合同')return base
  if(S.h<30||S.wait)return stop('身体不适，需要先就医','ill',wait)
  if(!fix&&o.kg>50)return stop(o.qty>1?'总重超过 50 kg，请分单':'单件超过 50 kg，无法承运','heavy')
  if(fix&&o.d===100)return stop('耐久已满，无需维修','parts')
@@ -664,13 +686,13 @@ function decide(o,q){
  if(S.q.some(j=>o.asset&&j.device===o.asset||j.buyer===o.buyer&&(o.cargoId?j.cargoId===o.cargoId:!o.asset&&j.deviceName===o.name.trim()&&(fix?!!j.fix:j.path?.[0]===o.from&&j.path?.[1]===o.to))))return stop('同一物品已有进行中的委托','list')
  if(!q)return base
  if(o.emergency&&!special)return stop('紧急情况尚未获得社区确认','cross')
- if(r.debt>0||opts.debt?.(o.buyer)>0)return stop('请先结清欠款','coin')
+ if(r.debt>0||other.debt>0||opts.debt?.(o.buyer)>0)return stop('请先结清欠款','coin')
  if(o.unpaid)return stop('不接受无偿劳动','coin','直接拒绝',2)
  if(q.balance<q.fee)return stop('余额不足，无法预付','coin')
  const part=fix?spec(o.d):null
  const backlog=S.q.reduce((n,j)=>n+queuedMinutes(j),0)
  const need=S.q.reduce((n,j)=>n+(!j.left&&j.fix?j.fix.parts:0),part?.parts||0)
- const eta=(S.supply||((amount(ID)>=5&&S.p<=10)?S.n-tick()+66:Infinity))*30
+ const eta=(S.supply||((amount(ID)>=5+reserve()&&S.p<=10)?S.n-tick()+66:Infinity))*30
  if(fix&&S.p<need&&(need>S.p+20||eta+part.steps*30>q.due))return stop('零件不足，补货赶不上交付','parts',later)
  const air=!fix&&!o.large&&o.kg<=M()?route({path:q.path,mass:o.kg}):null
  const fly=air&&S.bots.some(d=>canLaunch(d,air.cost,now))
@@ -728,12 +750,12 @@ function rejectOrder(o,d){
 function refusalError(r){return Object.assign(Error(r.result+' · '+r.reason+'。未扣款。'),{refusal:r})}
 function quote(o){
  if(!o||typeof o.buyer!=='string'||!o.buyer.trim()||[ID,'托管','系统','大城市'].includes(o.buyer)||!o.name?.trim()||o.name.length>60)throw Error('请填写委托人和物品名称')
- if(opts.authorize&&!opts.authorize(o.buyer))throw Error('请使用本人的居民账户');let fix=o.kind==='维修',urgent=['外卖','急单'].includes(o.kind)
+ if(roleIndex(o.buyer)===0)throw Error('本人不能作为居民委托人');if(opts.authorize&&!opts.authorize(o.buyer))throw Error('请使用本人的居民账户');let fix=o.kind==='维修',urgent=['外卖','急单'].includes(o.kind)
  if(o.kind==='合同'&&(!opts.grocer||opts.grocer!==o.buyer||o.from!==9||o.to!==10||day()%7!==1||weeks.has(week())))throw Error('限签约账户，每周一旧码头至杂货铺一次');if(!fix&&!['合同','外卖','急单','正常单','缓单'].includes(o.kind))throw Error('未知业务')
  if(fix&&(!Number.isInteger(o.d)||o.d<0||o.d>=100))throw Error('请填 0–99 的设备耐久')
  if(!fix&&!o.kg)throw Error('请输入物品名估重，或手填总重');if(!fix&&!(Number.isFinite(o.kg)&&o.kg>0&&o.kg<=50))throw Error('每单重量需大于 0 且不超过 50 kg')
  let path=fix?null:endpoints('寄送杂货',[o.from,o.to]),x=fix?spec(o.d):null
- let fee=fix?x.fee:fare(o.kg,urgent?'急单':o.kind,o.kind==='外卖',night(tick()))
+ let fee=fix?x.fee:fare(o.kg,urgent||rescueTypes.includes(o.emergency)?'急单':o.kind,o.kind==='外卖',requestMinute()%1440>=180&&requestMinute()%1440<540)
  const at=requestMinute()%1440
  let start=urgent||o.privateRequest||rescueTypes.includes(o.emergency)||at>=600&&at<1350||open(tick())?S.n:S.n-tick()+(tick()<20?20:68)
  if(!fix)cargo(o);if(!urgent&&!rescueTypes.includes(o.emergency)&&S.n<S.breakUntil)start=Math.max(start,S.breakUntil);let due=urgent?start+4:o.kind==='缓单'?start+336:start-start%48+48
@@ -887,7 +909,9 @@ const shopApi={dismantle,medicalBalance,incident,refusals:()=>S.refusals?.map(({
  init()
  if(opts.wallet)S.money=amount(ID);S.gear=[]
  function attributes(){
-  return {Health:cap(S.h),Energy:cap(S.e),Satiety:cap(S.b),Mood:cap(S.m),Money:amount(ID),Affinity:Object.fromEntries(people.slice(1).map((n,i)=>[n,cap(S.friend[i+1])]))}
+ const Affinity=Object.fromEntries(roleIds.slice(1).map((id,i)=>[id,cap(S.friend[i+1])]))
+ people.slice(1).forEach((name,i)=>Object.defineProperty(Affinity,name,{value:Affinity[roleIds[i+1]]}))
+  return {Health:cap(S.h),Energy:cap(S.e),Satiety:cap(S.b),Mood:cap(S.m),Money:amount(ID),roleId:'R007',Affinity}
  }
  function state(){if(opts.wallet)S.money=amount(ID);return {...attributes(),...mealStats(),satiety:S.b,affinity:S.friend.slice(),id:ID,minute:S.n*30,location:places[S.loc],action:S.a,book:S.book,energy:S.e,mood:S.m,health:S.h,money:S.money,parts:S.p,scrap:S.scrap,recycled:S.recycled,xp:S.x,performance:S.perf,drones:S.bots.map(d=>({charge:d.b,durability:d.d,servicing:S.service?.d===d||!!(d.readyAt>(S.n-(opts.live?1:0))*30+flown),flying:!!d.f})),waitingForDoctor:!!S.wait,orders:S.q.map(j=>({asset:j.device,id:j.id,name:j.deviceName||j.c,path:j.path,weight:j.weight,fee:j.price,status:j.state,due:j.due*30})),last:S.log.slice(0,4).map(r=>r.slice())}}
  return {restock(){add('补货');return S.log[0][2]},flightMode(mode){if(['fast','normal','auto'].includes(mode))S.mode=mode;return S.mode},service:shopApi,state,recycle,trip:()=>trip&&({...trip}),arrive,advanceAir:fleet,air:()=>S.bots.map(d=>d.f),where:()=>S.loc,traces:()=>S.bots.map(d=>d.trace),food:()=>S.b,injure(){S.h=Math.max(1,S.h-30)},treat(){S.wait=false;S.h=Math.min(100,S.h+10)},step(){next();return state()},heal(n){if(S.wait)heal(n);return state()},
@@ -965,7 +989,7 @@ function createGear(){
  if(!Number.isFinite(max)||max<=0)continue
  let field=slot||(obj.耐久度!==undefined?'耐久度':obj.d!==undefined?'d':'durability'),store=slot?rev:obj
  if(!Number.isFinite(store[field])){if(!Object.isExtensible(store))store={};store[field]=max}
- let entry={id,name,owner,max,native:!!slot||orig!=null,unit:slot?'批':'点',get current(){return store[field]},get d(){return Math.min(100,Math.floor(100*Math.max(0,this.current)/max))},use(n=1){if(this.locked||!Number.isInteger(n)||n<1||this.current<n)return false;store[field]-=n;return true},restore(n){store[field]=n},get efficiency(){return this.locked?0:W.efficiency(this.d)},repair(d){store[field]=Math.round(max*Math.min(100,Math.max(0,d))/100)}}
+ let entry={id,name,owner,max,native:!!slot||orig!=null,unit:slot?'批':'点',get current(){return store[field]},get d(){return this.current>0?Math.max(1,Math.min(100,Math.floor(100*this.current/max))):0},use(n=1){if(this.locked||!Number.isInteger(n)||n<1||this.current<n)return false;store[field]-=n;return true},restore(n){store[field]=n},get efficiency(){return this.locked?0:W.efficiency(this.d)},repair(d){store[field]=Math.round(max*Math.min(100,Math.max(0,d))/100)}}
  all.set(id,entry)
  }}
  collect(actor.equipment,true);collect(actor.tools,true);collect(actor.devices,true);collect(actor.inventory?.equipment,true);collect(actor.inventory?.items||actor.inventory);collect(actor.items);collect(actor.resource_catalog);collect(actor.装备,true);collect(actor.物品)
@@ -979,7 +1003,7 @@ function createGear(){
  let row=document.createElement('div'),title=document.createElement('span'),bar=document.createElement('progress')
  row.style.cssText='font:13px/1.7 sans-serif;margin:6px 0';bar.style.cssText='display:block;width:100%;height:10px';row.append(title,bar);root.append(row);nodes.set(e.id,{title,bar})
  }
- const {title,bar}=nodes.get(e.id);title.textContent=(owner?'':e.owner+' · ')+e.name+'　'+e.current+' / '+e.max+' '+e.unit+(e.locked?' · 送修锁定':e.d===0?' · 停用':e.d<75?' · 建议检修':'')+' · 效率 '+Math.round(100*e.efficiency)+'%';bar.max=e.max;bar.value=e.current;bar.style.accentColor=e.d<30?'#d36341':'#269582'
+ const {title,bar}=nodes.get(e.id);title.textContent=(owner?'':e.owner+' · ')+e.name+'　'+e.current+' / '+e.max+' '+e.unit+(e.locked?' · 送修锁定':e.d===0?' · 停用':e.d<75?' · 建议检修':'')+(e.efficiency?' · 正常产出':' · 不可用');bar.max=e.max;bar.value=e.current;bar.style.accentColor=e.d<30?'#d36341':'#269582'
  }}
  update();const timer=setInterval(update,500);return ()=>{clearInterval(timer);for(let n of nodes.values())n.bar.parentNode.remove()}
  }
@@ -1546,7 +1570,7 @@ function navigation(host,api){
  for(const r of src instanceof Map?src.values():Object.values(src)){
  const id=r.walletId||r.id||r.manifest?.id||r.name
  if(!id||id===ID||r.manifest?.cost?.money===0&&r.manifest?.cost?.sell_price===0||r.trades===false)continue
- unique.set(String(id),{id:String(id),name:r.name||r.manifest?.name||String(id),owner:r.friendIndex??r.owner??([/维修师/,/厨师|早餐/,/牧师|农民/,/医生|教皇/,/发明家/,/规划/,/捣蛋/,/执法/,/音乐剧|歌手/,/小偷/,/杂货/].findIndex(re=>re.test(r.profession||r.role||r.name)))})}
+ unique.set(String(id),{id:String(id),name:r.name||r.manifest?.name||String(id),owner:roleIndex(id)??r.friendIndex??r.owner??([/维修师/,/厨师|早餐/,/牧师|农民/,/医生|教皇/,/发明家/,/规划/,/捣蛋/,/执法/,/音乐剧|歌手/,/小偷/,/杂货/].findIndex(re=>re.test(r.profession||r.role||r.name)))})}
  if(!unique.size&&!host.options?.wallet)unique.set('visitor',{id:'visitor',name:'试用居民'})
  return [...unique.values()]
  }
@@ -1703,7 +1727,7 @@ let refusalFrame
  }
  frame(start)
  }
- function draft(){const mode=$('context').selectedIndex,r=people[+$('buyer').value];return {inPerson:!!$('channel').selectedIndex,extra:mode===1,privateRequest:mode===2||mode===3,unpaid:mode===3,emergency:mode>=4?$('context').value:null,qty:+$('qty').value,recipient:$('recipient').value,value:+$('worth').value,life:+$('life').value,fragile:!!$('fragile').selectedIndex,buyer:r.id,asset:$('kind').value==='维修'?$('asset').value.trim():undefined,owner:r.friendIndex??r.owner,kind:$('kind').value,name:$('item').value.trim(),kg:$('kg').valueAsNumber,d:$('durability').valueAsNumber,large:!!$('size').selectedIndex,from:+$('from').value,to:+$('to').value,requestId:token}}
+ function draft(){const mode=$('context').selectedIndex,r=people[+$('buyer').value];return {inPerson:!!$('channel').selectedIndex,extra:mode===1,privateRequest:mode===2||mode===3,unpaid:mode===3,emergency:mode>=4?$('context').value:null,qty:+$('qty').value,recipient:$('recipient').value,value:+$('worth').value,life:+$('life').value,fragile:!!$('fragile').selectedIndex,buyer:r.id,asset:$('kind').value==='维修'?$('asset').value.trim():undefined,owner:roleIndex(id)??r.friendIndex??r.owner,kind:$('kind').value,name:$('item').value.trim(),kg:$('kg').valueAsNumber,d:$('durability').valueAsNumber,large:!!$('size').selectedIndex,from:+$('from').value,to:+$('to').value,requestId:token}}
  function calc(){
  const fix=$('kind').value==='维修';$('fixPart').hidden=!fix;$('sendPart').hidden=fix;$('qty').disabled=fix;$('kg').disabled=fix;$('durability').disabled=!fix
  try{let o=draft(),q=api.quote({...o,name:o.name||'物品'}),ok=q.balance>=q.fee
@@ -1720,7 +1744,7 @@ let refusalFrame
  const meter=(n,v,m=100)=>'<section>'+safe(n)+'　<b>'+Math.round(v)+' / '+m+'</b><progress max="'+m+'" value="'+v+'"></progress></section>'
  function extras(j){
  let c=j.cargo,txt=c?safe(c.phase+' · '+c.holder+' · '+c.qty+' 件 · 申报 '+c.value+' 币'+(c.fragile?' · 易碎':'')+(c.expires?' · '+clock(c.expires)+' 到期':'')+(c.stock?'':' · 自备货物')):''
- if(j.eff)txt+='设备效率 '+j.eff.map(v=>Math.round(v*100)+'%').join(' → ')
+ if(j.eff)txt+='设备状态 '+j.eff.map(v=>v?'可用':'停用').join(' → ')
  if(!j.end){
  if(j.cancellable)txt+='<button data-order="'+j.id+'">取消</button>'
  if(!personal)for(let op of [...(j.cancellable?['拒单']:[]),...(c?['退回','丢失','破损']:[])])txt+=' <button data-order="'+j.id+'">'+op+'</button>'
@@ -1751,13 +1775,13 @@ function analysis(){
  let html=''
  if(tab==='analysis')html=analysis();else if(tab==='orders'){
  let scope=$('scope').selectedIndex,query=$('search').value.trim()
- html=x.orders.filter(j=>(!scope||scope===1&&!j.end||scope===2&&j.end||scope===3&&j.status==='待结算')&&('#'+j.id+' '+who(j.buyer)+j.name+route(j.path)).includes(query)).map(j=>`<section><div class=row><b>#${j.id}　${safe(j.name)}</b> ${safe(j.type)} <strong class=end>${safe(j.type==='合同'&&j.end&&j.status!=='待结算'&&j.fee>0?j.status+' · 已自动结款':j.status)} · ${j.fee} 币</strong></div>${safe(who(j.buyer))}　/　${safe(route(j.path))}<br>${safe(j.info)}<br>${extras(j)}<small>提交 ${clock(j.created)}　接单 ${clock(j.start)}　截止 ${clock(j.due)}${j.end?'　交付 '+clock(j.end):''}</small><br>${j.paid!=null?'预付 '+j.paid+' 币　':''}${j.refund?'差额 '+j.refund+' 币　':''}${j.progress}%<progress value="${j.progress}" max=100></progress></section>`).join('')
+ html=x.orders.filter(j=>(!scope||scope===1&&!j.end||scope===2&&j.end||scope===3&&j.status==='待结算')&&('#'+j.id+' '+who(j.buyer)+j.name+route(j.path)).includes(query)).map(j=>`<section><div class=row><b>#${j.id}　${safe(j.name)}</b> ${safe(j.type)} <strong class=end>${safe(j.type==='合同'&&j.end&&j.status!=='待结算'&&j.fee>0?j.status+' · 已自动结款':j.status)} · ${j.fee} 币</strong></div>${safe(who(j.buyer))}　/　${safe(route(j.path))}<br>${safe(j.info)}<br>${extras(j)}<small>提交 ${clock(j.created)}　接单 ${clock(j.start)}　截止 ${clock(j.extendedUntil??j.due)}${j.end?'　交付 '+clock(j.end):''}</small><br>${j.paid!=null?'预付 '+j.paid+' 币　':''}${j.refund?'差额 '+j.refund+' 币　':''}${j.progress}%<progress value="${j.progress}" max=100></progress></section>`).join('')
  }else if(tab==='wallet'){
  let r=wallets[+$('wallet').value],list=x.ledger.filter(e=>e.id===r.id)
  const sum=sign=>+list.reduce((v,e)=>v+Math.max(0,sign*e.delta),0).toFixed(2)
  html='<section><b>余额 '+api.amount(r.id)+' 币</b>　收入 +'+sum(1)+'　支出 −'+sum(-1)+'</section>'+list.map(e=>'<section><b>'+(e.delta>0?'+':'')+e.delta+' 币</b>　'+safe(e.note)+'<br><small>'+clock(e.minute)+'　对方 '+safe(who(e.other))+'　余额 '+e.balance+'</small></section>').join('')
  }else{
- html='<section>'+(x.notice?'<small>最近交易提示 · '+safe(x.notice)+'</small><br>':'')+'飞行速度 '+x.speed.toFixed(1)+' km/h · 高耗能 '+(2*x.speed).toFixed(1)+' km/h · 载重 '+x.capacity.toFixed(1)+' kg<br><b>'+safe(s.action)+'</b>　'+safe(s.location)+'<br>连续工作 '+x.work+' 小时 · 本日进餐 '+x.meals+' / 2 · 睡眠 '+x.sleep+' 小时<br>零件 '+s.parts+' · 旧件 '+s.scrap+' · 再生 '+s.recycled+' · '+(x.supply?'补货 '+clock(x.supply):'暂无补货')+'<br>研发 ×'+x.boost+' · 试制 '+x.study+' / 2 · 逾期 '+x.late+' 单</section><section><b>小鸟胃 · 饱腹效率 ×'+x.satietyRate+'</b><br>每餐 '+x.mealPortion+' 份 · 饱腹 +'+x.mealSatiety+'（上限 100）<br>今日已吃 '+x.foodToday+' 份 · 两餐共 1.6 份</section><div class=grid>'+[['健康值',s.Health],['体力值',s.Energy],['饱腹值',s.Satiety],['心情值',s.Mood],['饮水',x.water],['研发经验',s.xp],['机队规模',s.drones.length,5],['性能研发',s.performance]].map(a=>meter(...a)).join('')+'</div>'
+ html='<section>'+(x.notice?'<small>最近交易提示 · '+safe(x.notice)+'</small><br>':'')+'飞行速度 '+x.speed.toFixed(1)+' km/h · 高耗能 '+(2*x.speed).toFixed(1)+' km/h · 载重 '+x.capacity.toFixed(1)+' kg<br><b>'+safe(s.action)+'</b>　'+safe(s.location)+'<br>连续工作 '+x.work+' 小时 · 本日进餐 '+x.meals+' / 1 · 睡眠 '+x.sleep+' 小时<br>零件 '+s.parts+' · 旧件 '+s.scrap+' · 再生 '+s.recycled+' · '+(x.supply?'补货 '+clock(x.supply):'暂无补货')+'<br>研发 ×'+x.boost+' · 试制 '+x.study+' / 2 · 逾期 '+x.late+' 单</section><section><b>小鸟胃 · 饱腹效率 ×'+x.satietyRate+'</b><br>每餐 '+x.mealPortion+' 份 · 饱腹 +'+x.mealSatiety+'（上限 100）<br>今日已吃 '+x.foodToday+' 份 · 两餐共 1.6 份</section><div class=grid>'+[['健康值',s.Health],['体力值',s.Energy],['饱腹值',s.Satiety],['心情值',s.Mood],['饮水',x.water],['研发经验',s.xp],['机队规模',s.drones.length,5],['性能研发',s.performance]].map(a=>meter(...a)).join('')+'</div>'
  html+=x.air.map((d,i)=>'<section><b>无人机 '+(i+1)+'　'+d.status+'</b>　'+d.mode+'　电量 '+Math.round(d.battery)+'%　耐久 '+d.hp+'<br>累计 '+d.km+' km · 签收 '+d.count+' 趟 · 运费 '+d.income+' 币 · 检修 '+d.repairs+' 次<br>载货 '+d.load+' kg · '+(d.eta?'任务 '+(d.order?'#'+d.order:'午餐')+' · '+d.eta+' 分钟后返航完成':'约可飞 '+d.trips+' 趟（按每趟 10 电）')+(d.route?'<br>'+safe(d.cityWeek?'维修铺 → 大城市 → 维修铺':route(d.route))+'　航程 '+d.progress+'%':'')+'</section>').join('')
  html+='<section><b>资金 '+s.Money+' 币</b> · 合同累计到账 '+x.contractIncome+' 币（'+x.contractCount+' 单） · 医疗待还 '+x.medicalDebt+' 币<br>'+safe(x.contractNote||'')+'</section><section>居民好感度<br>'+x.people.slice(1).map((n,i)=>safe(n)+' '+x.friend[i+1]).join('　')+'</section><section>近期记录<br>'+x.history.map(a=>safe(a.join(' '))).join('<br>')+'</section>'
  }
@@ -1780,7 +1804,7 @@ function residentPage(host,actor,resident,labels){
  const timer=setInterval(page.refresh,500)
  return ()=>{clearInterval(timer);host.replaceChildren()}
 }
-const pkg=root.BirdMechanic={drawSwift,airClips,swiftStage,dockPose,caption,renderActor,clips,navigation,gear,residentPage,counter,cfg,create,draw,model,mount,wear:W,boxes}
+const pkg=root.BirdMechanic={perceive,drawSwift,airClips,swiftStage,dockPose,caption,renderActor,clips,navigation,gear,residentPage,counter,cfg,create,draw,model,mount,wear:W,boxes}
 function connect(host){if(host)mount(host)}
 if(root.addEventListener)root.addEventListener('halfsky:host',e=>connect(e.detail))
 const manual=root.document?.currentScript?.hasAttribute('data-manual')

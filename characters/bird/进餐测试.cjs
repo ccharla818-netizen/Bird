@@ -1,33 +1,70 @@
 const assert=require('node:assert/strict')
 require('./bird.js')
-const bought=[]
-const a=BirdMechanic.create({minute:600,offer:(item,id,n)=>({price:6,seller:'餐厅',done:q=>{if(item.endsWith('餐'))bought.push([n,q])}})})
-for(let i=0;i<46;i++){
- const old=a.state(),s=a.step()
- if(s.action.includes('打包晚餐')){assert.equal(s.foodToday,.8);a.service.load(a.service.save())}
- if(s.foodToday>old.foodToday)assert.equal(s.Satiety,old.Satiety-1+24)
- if(s.action.includes('在家吃晚饭'))assert.equal(s.foodToday,1.6)
+const {create,wear,perceive}=BirdMechanic
+function setup(money=29,energy=88,stock=1,live=false){
+ const sales=[],a=create({minute:870,live,offer:(item,id,n)=>item.endsWith('餐')?{seller:'R006',price:7,stock,done:q=>{stock-=q;sales.push([item,n,q])}}:null})
+ assert.equal(a.state().Satiety,100)
+ const v=JSON.parse(a.service.save())
+ Object.assign(v.S,{money,e:energy,b:51,lastMeal:v.S.n-48})
+ a.service.load(JSON.stringify(v))
+ return {a,sales}
 }
-assert.equal(a.state().foodToday,0)
-assert.deepEqual(bought,[[.8,.8],[.8,.8]])
-for(const paid of [false,true]){
- const b=BirdMechanic.create({minute:870,offer:()=>paid?{seller:'餐厅',price:6}:null})
- let v=JSON.parse(b.service.save());v.S.b=95;v.S.lunch=2;b.service.load(JSON.stringify(v))
- let s=b.step()
- assert.equal(s.Satiety,paid?100:94);assert.equal(s.foodToday,paid?.8:0)
+{
+ const {a,sales}=setup()
+ const before=a.service.amount('R006')
+ assert.equal(a.step().Satiety,98)
+ assert.equal(a.state().Money,22)
+ assert.equal(a.service.amount('R006'),before+7)
+ a.service.load(a.service.save())
+ assert.equal(a.service.buy('普通餐'),false)
+ for(let i=0;i<36;i++)a.step()
+ assert.equal(a.state().foodToday,0)
+ assert.deepEqual(sales,[['普通餐',1,1]])
 }
-console.log('PASS 小鸟胃、份量回执、晚餐读档、外卖、上限、缺餐、跨日')
-for(const [money,hours,allowed] of [[29.99,47,false],[29.99,48,true],[30,4,true],[45,4,true],[79,4,true],[80,4,true],[201,4,true]]){
- for(const dinner of [false,true]){
-  const b=BirdMechanic.create({minute:dinner?1320:870,offer:()=>({price:6,seller:'餐厅'})})
-  const v=JSON.parse(b.service.save())
-  Object.assign(v.S,{money,lastMeal:v.S.n-hours*2,lunch:dinner?3:0,dinner:0})
-  b.service.load(JSON.stringify(v))
-  let s=b.step()
-  if(dinner){b.service.load(b.service.save());for(let j=0;j<3;j++)s=b.step()}
-  assert.equal(s.foodToday,allowed?.8:0,[money,hours,dinner,s.action].join('/'))
-  if(!allowed)assert.match(s.action,/喝水充饥/)
-  else if(money>=30)assert.match(s.action,money>200?/餐馆/:/日常/)
- }
+for(const args of [[6],[29,88,0]]){
+ const {a,sales}=setup(...args)
+ for(let i=0;i<4;i++)a.step()
+ assert.equal(a.state().Satiety,47)
+ assert.equal(sales.length,0)
+ assert.equal(a.state().Money,args[0])
 }
-console.log('PASS 30 币进餐门槛、48 小时间隔、打包后跨档')
+{
+ const {a,sales}=setup(29,50,1,true)
+ assert.match(a.step().action,/无人机取午餐/)
+ a.service.load(a.service.save())
+ a.advanceAir(30)
+ assert.equal(a.step().foodToday,1)
+ assert.equal(sales.length,1)
+}
+{
+ let meals=0
+ const a=create({minute:540,offer:item=>item.endsWith('餐')?{price:6,seller:'R006',done:()=>meals++}:null})
+ for(let i=0;i<336;i++)a.step()
+ assert.equal(meals,7)
+ assert.equal(a.state().Satiety,64)
+}
+assert.equal(wear.produce({d:1},10),10)
+assert.equal(wear.produce({d:0},10),0)
+for(const distance of [1,6,7]){
+ const p={distance,sameFloor:true,blocked:false}
+ assert.equal(perceive(p),distance<=6)
+ assert.equal(perceive(p,true),distance<=1)
+ assert.equal(perceive({...p,blocked:true}),false)
+}
+console.log('PASS 初始满饱腹、整份结算、余额与库存、取餐读档、七日午餐、耐久与感知')
+
+{
+ const a=create({minute:600,live:true})
+ assert.equal(a.step().Satiety,100)
+ a.advanceAir(29);assert.equal(a.state().Satiety,100)
+ a.advanceAir(30);a.advanceAir(30);assert.equal(a.state().Satiety,99)
+ assert.equal(Object.keys(a.state().Affinity).length,10)
+ assert.equal(a.state().Affinity.R006,30)
+}
+for(const now of [179,180,539,540]){
+ const a=create({minute:Math.floor(now/30)*30,nowMinute:()=>now})
+ const o={buyer:'R006',kind:'急单',from:1,to:0,name:'物资',kg:2}
+ const night=now>=180&&now<540
+ if(night)assert.throws(()=>a.service.submit(o))
+ assert.equal(a.service.quote({...o,emergency:'救命药品',kind:'正常单'}).fee,night?14.5:7.5)
+}
