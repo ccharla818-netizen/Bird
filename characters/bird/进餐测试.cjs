@@ -61,7 +61,7 @@ console.log('PASS 初始满饱腹、整份结算、余额与库存、堂食读�
  assert.equal(Object.keys(a.state().Affinity).length,10)
  assert.deepEqual(Object.values(a.state().Affinity),Array(10).fill(50))
  const saved=JSON.parse(a.service.save());saved.S.friend[1]=37;a.service.load(JSON.stringify(saved))
- assert.equal(a.state().Affinity.R006,37)
+ assert.equal(a.state().Affinity['R006-chef'],37)
 }
 for(const now of [179,180,539,540]){
  const a=create({minute:Math.floor(now/30)*30,nowMinute:()=>now})

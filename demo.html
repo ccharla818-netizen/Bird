@@ -102,7 +102,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(root){
 'use strict'
 if(root.BirdMechanic)return
-const ID='mechanic',cfg={id:ID,roleId:'R007',version:'1.9.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'assets/bird.png',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:200,energy:100,health:100,mood:100,parts:30,drones:1,Health:100,Energy:100,Satiety:100,Mood:100,Money:200,Affinity:50}}
+const ID='R007-mechanic',cfg={id:ID,code:'mechanic',roleId:'R007',version:'1.9.0',serviceTitle:'好鸟物流·维修',role:'机械维修师兼无人机物流运营者',entry:'bird.js',sprite:'assets/bird.png',anchor:'feet',height:1.7,stepMinutes:30,spawn:'城郊住宅',initial:{money:200,energy:100,health:100,mood:100,parts:30,drones:1,Health:100,Energy:100,Satiety:100,Mood:100,Money:200,Affinity:50}}
 const roleCodes=['mechanic','chef','shepherd','doctor','inventor','planner','prankster','officer','performer','thief','grocery']
 const roleIds=['R007','R006','R011','R001','R009','R003','R005','R002','R010','R004','R008']
 function roleIndex(id){
@@ -1083,8 +1083,8 @@ const shopApi={weekly,freight,station,dismantle,medicalBalance,incident,refusals
  init()
  if(opts.wallet)S.money=amount(ID);S.gear=[]
  function attributes(){
- const Affinity=Object.fromEntries(roleIds.slice(1).map((id,i)=>[id,cap(S.friend[i+1])]))
- people.slice(1).forEach((name,i)=>Object.defineProperty(Affinity,name,{value:Affinity[roleIds[i+1]]}))
+ const Affinity=Object.fromEntries(roleIds.slice(1).map((id,i)=>[id+"-"+roleCodes[i+1],cap(S.friend[i+1])]))
+ people.slice(1).forEach((name,i)=>Object.defineProperty(Affinity,name,{value:Affinity[roleIds[i+1]+"-"+roleCodes[i+1]]}))
   return {Health:cap(S.h),Energy:cap(S.e),Satiety:cap(S.b),Mood:cap(S.m),Money:amount(ID),roleId:'R007',perceptionRadius:sight(S.a,S.h),Affinity}
  }
  function state(){if(opts.wallet)S.money=amount(ID);return {...attributes(),...mealStats(),satiety:S.b,affinity:S.friend.slice(),id:ID,minute:S.n*30,location:places[S.loc],action:S.a,book:S.book,energy:S.e,mood:S.m,health:S.h,money:S.money,parts:S.p,scrap:S.scrap,recycled:S.recycled,xp:S.x,performance:S.perf,drones:S.bots.map(d=>({charge:d.b,durability:d.d,servicing:S.service?.d===d||!!(d.readyAt>(S.n-(opts.live?1:0))*30+flown),flying:!!d.f})),waitingForDoctor:!!S.wait,orders:S.q.map(j=>({asset:j.device,id:j.id,name:j.deviceName||j.c,path:j.path,weight:j.weight,fee:j.price,status:j.state,due:j.due*30})),last:S.log.slice(0,4).map(r=>r.slice())}}
@@ -2171,7 +2171,7 @@ function tickEvents(){
  while($('day7').options.length<=Math.floor(miNow()/1440)+1){let i=$('day7').options.length;$('day7').add(new Option('第 '+i+' 天',i))}
  if(pilot.next===null&&pilot.at===dest(pilot.target)&&lastStop!==pilot.target){lastStop=pilot.target;log7('抵达'+lastStop,[7],mech.trip()?'物流':'生活')}
 }
-const profiles=[{id:'tester',name:'试用账户',friendIndex:1,equipment:[{id:'scale',name:'电子秤',durability:65,weightKg:.5}]},{id:'R008-grocery',name:'杂货铺账户',friendIndex:10},{id:'mechanic',name:'机械维修师'}]
+const profiles=[{id:'tester',name:'试用账户',friendIndex:1,equipment:[{id:'scale',name:'电子秤',durability:65,weightKg:.5}]},{id:'R008-grocery',name:'杂货铺账户',friendIndex:10},{id:'R007-mechanic',name:'机械维修师'}]
 let clinic=0
 let weekArmed=false
 const cat19=BirdMechanic.freightCatalog

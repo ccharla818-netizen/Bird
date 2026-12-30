@@ -2,7 +2,7 @@
 
 过日子 · NACAA Workshop 2026/12
 
-**1.9.0**　[合场规则](characters/bird/README.md) · [进货估重](characters/bird/进货估重.md) · [角色资料](characters/bird/角色资料与能力.md)。旧版设定仅作创作记录，现行数值以1.9.0为准。
+**1.9.0**　[合场规则](characters/bird/README.md) · [进货估重](characters/bird/进货估重.md) · [角色资料](characters/bird/docs/R007-机械维修师-数值统一表格.md)。旧版设定仅作创作记录，现行数值以1.9.0为准。
 
 机械维修师兼无人机物流运营者，鸟类拟人。**好鸟物流·维修**是店铺和服务栏目名称。角色未命名。
 

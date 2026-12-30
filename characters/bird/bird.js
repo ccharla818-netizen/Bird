@@ -982,8 +982,8 @@ const shopApi={weekly,freight,station,dismantle,medicalBalance,incident,refusals
  init()
  if(opts.wallet)S.money=amount(ID);S.gear=[]
  function attributes(){
- const Affinity=Object.fromEntries(roleIds.slice(1).map((id,i)=>[id,cap(S.friend[i+1])]))
- people.slice(1).forEach((name,i)=>Object.defineProperty(Affinity,name,{value:Affinity[roleIds[i+1]]}))
+ const Affinity=Object.fromEntries(roleIds.slice(1).map((id,i)=>[id+"-"+roleCodes[i+1],cap(S.friend[i+1])]))
+ people.slice(1).forEach((name,i)=>Object.defineProperty(Affinity,name,{value:Affinity[roleIds[i+1]+"-"+roleCodes[i+1]]}))
   return {Health:cap(S.h),Energy:cap(S.e),Satiety:cap(S.b),Mood:cap(S.m),Money:amount(ID),roleId:'R007',perceptionRadius:sight(S.a,S.h),Affinity}
  }
  function state(){if(opts.wallet)S.money=amount(ID);return {...attributes(),...mealStats(),satiety:S.b,affinity:S.friend.slice(),id:ID,minute:S.n*30,location:places[S.loc],action:S.a,book:S.book,energy:S.e,mood:S.m,health:S.h,money:S.money,parts:S.p,scrap:S.scrap,recycled:S.recycled,xp:S.x,performance:S.perf,drones:S.bots.map(d=>({charge:d.b,durability:d.d,servicing:S.service?.d===d||!!(d.readyAt>(S.n-(opts.live?1:0))*30+flown),flying:!!d.f})),waitingForDoctor:!!S.wait,orders:S.q.map(j=>({asset:j.device,id:j.id,name:j.deviceName||j.c,path:j.path,weight:j.weight,fee:j.price,status:j.state,due:j.due*30})),last:S.log.slice(0,4).map(r=>r.slice())}}
